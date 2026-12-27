@@ -17,6 +17,7 @@
 #include "algorithm_row_operations.h"
 #include "application_name.h"
 #include "input.h"
+#include "input_detection.h"
 #include "integer_type_selection.h"
 
 using namespace panda;
@@ -144,7 +145,8 @@ namespace
          std::cout << '\n';
       }
       // computation part 2: identifying inequalities
-      auto inequalities = algorithm::fourierMotzkinElimination(vertices);
+      const auto dd_order = (getInputOrder(argc, argv) == InputOrder::Auto) ? InputOrder::Auto : InputOrder::NoSorting;
+      auto inequalities = algorithm::fourierMotzkinElimination(vertices, dd_order);
       inequalities = algorithm::classes(inequalities, reduced_maps, tag::facet{});
       // output
       const auto is_reduced = !maps.empty();
@@ -172,7 +174,8 @@ namespace
       const auto& inequalities = std::get<0>(data);
       const auto& maps = std::get<2>(data);
       // computation: identifying extremal vertices and rays
-      auto matrix = algorithm::fourierMotzkinElimination(inequalities);
+      const auto dd_order = (getInputOrder(argc, argv) == InputOrder::Auto) ? InputOrder::Auto : InputOrder::NoSorting;
+      auto matrix = algorithm::fourierMotzkinElimination(inequalities, dd_order);
       matrix = algorithm::classes(matrix, maps, tag::vertex{});
       // output
       const auto is_reduced = !maps.empty();

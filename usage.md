@@ -65,13 +65,17 @@ However, the user may want to adjust this for optimal performance. You may speci
 
 Note that in conjunction with MPI it is advisable to spawn one process per processor only and to use at least as many threads as cores per processor.
 #### Input order
-Double description method is highly sensitive to input order. By default, the input is taken as present in file. You may choose to alter the order with the parameter `-s <arg>` / `--sorting=<arg>`, where `<arg>` is one of the following options:
+Double description method is highly sensitive to input order. By default (`auto`), PANDA quickly determines a good input order via mode-centered clustered column sorting and multi-round budgeted racing. You may also specify an explicit order with the parameter `-s <arg>` / `--sorting=<arg>`, where `<arg>` is one of the following options:
 ```
+"auto" (default) or
+"clustered" / "clust" / "mode" or
+"support" / "block" or
 "lex_asc" / "lexicographic_ascending" or
 "lex_desc" / "lexicographic_descending" or
 "nz_asc" / "nonzero_ascending" or
 "nz_desc" / "nonzero_descending" or
-"rev" / "reverse".
+"rev" / "reverse" or
+"none" / "no_sorting".
 ```
 #### Prior knowledge about polytope structure
 When transforming a V-description to an H-description with adjacency decomposition, it is possible to speed up the calculation by inserting prior knowledge about the facial structure of the polytope.

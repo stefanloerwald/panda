@@ -15,6 +15,7 @@
 #include <string>
 
 #include "algorithm_classes.h"
+#include "algorithm_input_order.h"
 #include "algorithm_map_operations.h"
 #include "algorithm_matrix_operations.h"
 #include "algorithm_row_operations.h"
@@ -381,56 +382,7 @@ namespace
    void sort(int argc, char** argv, Matrix<int>& matrix)
    {
       const auto order = getInputOrder(argc, argv);
-      switch ( order )
-      {
-         case InputOrder::LexicographicAscending:
-         {
-            std::sort(matrix.begin(), matrix.end());
-            return;
-         }
-         case InputOrder::LexicographicDescending:
-         {
-            std::sort(matrix.rbegin(), matrix.rend());
-            return;
-         }
-         case InputOrder::NonZeroEntriesAscending:
-         {
-            std::sort(matrix.begin(), matrix.end(), [](const Row<int>& a, const Row<int>& b)
-            {
-               const auto zero_entries_a = std::count(a.cbegin(), a.cend(), 0);
-               const auto zero_entries_b = std::count(b.cbegin(), b.cend(), 0);
-               if ( zero_entries_a != zero_entries_b )
-               {
-                  return (zero_entries_a > zero_entries_b);
-               }
-               return (a < b);
-            });
-            return;
-         }
-         case InputOrder::NonZeroEntriesDescending:
-         {
-            std::sort(matrix.begin(), matrix.end(), [](const Row<int>& a, const Row<int>& b)
-            {
-               const auto zero_entries_a = std::count(a.cbegin(), a.cend(), 0);
-               const auto zero_entries_b = std::count(b.cbegin(), b.cend(), 0);
-               if ( zero_entries_a != zero_entries_b )
-               {
-                  return (zero_entries_a < zero_entries_b);
-               }
-               return (a < b);
-            });
-            return;
-         }
-         case InputOrder::Reverse:
-         {
-            std::reverse(matrix.begin(), matrix.end());
-            return;
-         }
-         case InputOrder::NoSorting:
-         {
-            return;
-         }
-      }
+      algorithm::sortMatrix(matrix, order);
    }
 
    void expandInequalities(Matrix<int>& matrix, const Maps& maps)

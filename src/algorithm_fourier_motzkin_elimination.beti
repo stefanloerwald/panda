@@ -17,6 +17,8 @@ namespace panda
    namespace algorithm
    {
       EXTERN template Matrix<Integer> fourierMotzkinElimination(Matrix<Integer>);
+      EXTERN template Matrix<Integer> fourierMotzkinElimination(Matrix<Integer>, InputOrder);
+      EXTERN template std::vector<std::size_t> determineGoodInputOrder(const Matrix<Integer>&);
       EXTERN template Matrix<Integer> fourierMotzkinEliminationHeuristic(Matrix<Integer>);
    }
 }

@@ -16,6 +16,7 @@ namespace
 {
    void testContainsMultipleFilenames();
    void testGetFilename();
+   void testGetInputOrder();
 }
 
 int main()
@@ -23,6 +24,7 @@ try
 {
    testContainsMultipleFilenames();
    testGetFilename();
+   testGetInputOrder();
 }
 catch ( const TestingGearException& e )
 {
@@ -67,6 +69,32 @@ namespace
       delete [] argv[2];
       delete [] argv[1];
       delete [] argv;
+   }
+   void testGetInputOrder()
+   {
+      auto check = [](const char* arg, const InputOrder expected)
+      {
+         char flag[] = "-s";
+         char val[64];
+         strcpy(val, arg);
+         char* argv[3] = {nullptr, flag, val};
+         ASSERT(getInputOrder(3, argv) == expected, "InputOrder parsing mismatch.");
+      };
+      char prog[] = "panda";
+      char* default_argv[1] = {prog};
+      ASSERT(getInputOrder(1, default_argv) == InputOrder::Auto, "Default input order should be Auto.");
+      check("auto", InputOrder::Auto);
+      check("none", InputOrder::NoSorting);
+      check("no_sorting", InputOrder::NoSorting);
+      check("clustered", InputOrder::ClusteredMode);
+      check("mode", InputOrder::ClusteredMode);
+      check("support", InputOrder::SupportBlock);
+      check("block", InputOrder::SupportBlock);
+      check("lex_asc", InputOrder::LexicographicAscending);
+      check("lex_desc", InputOrder::LexicographicDescending);
+      check("nz_asc", InputOrder::NonZeroEntriesAscending);
+      check("nz_desc", InputOrder::NonZeroEntriesDescending);
+      check("rev", InputOrder::Reverse);
    }
 }
 

@@ -87,7 +87,7 @@ InputOrder panda::getInputOrder(int argc, char** argv)
          throw std::invalid_argument("Illegal parameter. Did you mean \"-s <order>\" or \"--sorting=<order>\"?");
       }
    }
-   return InputOrder::NoSorting;
+   return InputOrder::Auto;
 }
 
 OperationMode panda::detectOperationMode(int argc, char** argv)
@@ -208,11 +208,32 @@ namespace
 
    InputOrder inputOrder(char* argument)
    {
+      if ( std::strcmp(argument, "auto") == 0 )
+      {
+         return InputOrder::Auto;
+      }
+      if ( std::strcmp(argument, "none") == 0 ||
+           std::strcmp(argument, "nosorting") == 0 ||
+           std::strcmp(argument, "no_sorting") == 0 )
+      {
+         return InputOrder::NoSorting;
+      }
+      if ( std::strcmp(argument, "clustered") == 0 ||
+           std::strcmp(argument, "clust") == 0 ||
+           std::strcmp(argument, "mode") == 0 )
+      {
+         return InputOrder::ClusteredMode;
+      }
+      if ( std::strcmp(argument, "support") == 0 ||
+           std::strcmp(argument, "block") == 0 )
+      {
+         return InputOrder::SupportBlock;
+      }
       if ( std::strncmp(argument, "lex", 3) == 0 )
       {
          return inputOrderLexicographic(argument);
       }
-      if ( std::strncmp(argument, "n", 1) == 0 )
+      if ( std::strncmp(argument, "nz", 2) == 0 || std::strncmp(argument, "nonzero", 7) == 0 )
       {
          return inputOrderNonZeroEntries(argument);
       }
