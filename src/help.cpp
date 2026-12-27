@@ -147,18 +147,24 @@ namespace
    {
       std::cout << "An important implementation detail of " << project::application_acronym << " is the usage of double description method (either explicitely wanted by the user, or implicitely used in adjacency decomposition).\n"
                 << "The performance of double description method is highly dependent on input order.\n"
+                << "By default, " << project::application_acronym << " uses \"auto\" to quickly determine a good input order via clustered column sorting and budgeted racing.\n"
                 << "For altering the input order without touching the data files again, the user may specify an ordering as a command line argument (\"-s\" / \"--sorting=\").\n"
                 << "Valid parameters are:\n"
+                << "\tauto (default): fast automatic order determination via multi-round budgeted racing\n"
+                << "\tclustered / clust / mode: mode-centered, co-occurrence-clustered column lexicographic order\n"
+                << "\tsupport / block: greedy minimum-new-column sparse block order\n"
                 << "\tlexicographic_ascending / lex_asc / lex_up: as in a dictionary\n"
                 << "\tlexicographic_descending / lex_desc / lex_down: reverse dictionary\n"
                 << "\tnonzero_ascending / nz_asc / nz_up: number of non-zero entries per row\n"
                 << "\tnonzero_descending / nz_desc / nz_down: reversed nonzero_ascending\n"
                 << "\treverse / rev: as if the file was read from back to front\n"
+                << "\tnone / no_sorting: keep input order as present in file\n"
                 << "Example usage:\n"
-                << "\t./" << project::binary_name << " myproblem -s lex_asc\n"
-                << "\t./" << project::binary_name << " myproblem -s reverse\n"
+                << "\t./" << project::binary_name << " myproblem -s auto\n"
+                << "\t./" << project::binary_name << " myproblem -s clustered\n"
+                << "\t./" << project::binary_name << " myproblem -s support\n"
                 << "\t./" << project::binary_name << " myproblem --sorting=lex_asc\n"
-                << "\t./" << project::binary_name << " myproblem --sorting=reverse\n";
+                << "\t./" << project::binary_name << " myproblem --sorting=none\n";
    }
 
    void printHelpCommandThreads()

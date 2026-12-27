@@ -163,6 +163,40 @@ namespace
          assert( std::is_sorted(correct.cbegin(), correct.cend()) );
          ASSERT(vs == correct, "Data mismatch.");
       }
+      {
+         // Consistency across all InputOrder values on 5-cube V->H
+         Vertices<int> cube5;
+         for ( int mask = 0; mask < 32; ++mask )
+         {
+            Row<int> r(6, 1);
+            for ( std::size_t j = 0; j < 5; ++j )
+            {
+               r[j] = (mask >> j) & 1;
+            }
+            cube5.push_back(std::move(r));
+         }
+         std::mt19937 g(123);
+         std::shuffle(cube5.begin(), cube5.end(), g);
+         auto ref = algorithm::fourierMotzkinElimination(cube5, InputOrder::NoSorting);
+         std::sort(ref.begin(), ref.end());
+         ASSERT(ref.size() == 10, "5-cube should have 10 facets.");
+         const InputOrder orders[] = {
+            InputOrder::LexicographicAscending,
+            InputOrder::LexicographicDescending,
+            InputOrder::NonZeroEntriesAscending,
+            InputOrder::NonZeroEntriesDescending,
+            InputOrder::Reverse,
+            InputOrder::ClusteredMode,
+            InputOrder::SupportBlock,
+            InputOrder::Auto
+         };
+         for ( const auto order : orders )
+         {
+            auto facets = algorithm::fourierMotzkinElimination(cube5, order);
+            std::sort(facets.begin(), facets.end());
+            ASSERT(facets == ref, "Facet mismatch across InputOrder values.");
+         }
+      }
    }
 }
 

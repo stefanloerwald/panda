@@ -15,7 +15,10 @@ namespace panda
       LexicographicDescending,  /// Sort as in a backwards dictionary.
       NonZeroEntriesAscending,  /// Sort by amount of non-zero entries.
       NonZeroEntriesDescending, /// Sort by amount of zero-entries.
-      Reverse                   /// Simply reverse the original order.
+      Reverse,                  /// Simply reverse the original order.
+      ClusteredMode,            /// Mode-centered, co-occurrence-clustered column lexicographic order.
+      SupportBlock,             /// Greedy minimum-new-column sparse block order.
+      Auto                      /// Fast automatic order selection via multi-round budgeted racing.
    };
 }
 

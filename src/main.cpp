@@ -74,11 +74,15 @@ namespace
                 << "\t\t                        or \"double-description\" (\"dd\")\n"
                 << '\n'
                 << "\t-s <arg>\n\t--sorting=<arg>\n"
-                << "\t\twith <arg> being \"lex_asc\" / \"lexicographic_ascending\"\n"
+                << "\t\twith <arg> being \"auto\" (default)\n"
+                << "\t\t              or \"clustered\" / \"clust\" / \"mode\"\n"
+                << "\t\t              or \"support\" / \"block\"\n"
+                << "\t\t              or \"lex_asc\" / \"lexicographic_ascending\"\n"
                 << "\t\t              or \"lex_desc\" / \"lexicographic_descending\"\n"
                 << "\t\t              or \"nz_asc\" / \"nonzero_ascending\"\n"
                 << "\t\t              or \"nz_desc\" / \"nonzero_descending\"\n"
-                << "\t\t              or \"rev\" / \"reverse\".\n"
+                << "\t\t              or \"rev\" / \"reverse\"\n"
+                << "\t\t              or \"none\" / \"no_sorting\".\n"
                 << '\n'
                 << "\t-c\n\t--check\n"
                 << "\t\tenables check if input is valid (e.g. checks if maps are actually bijections).\n"
