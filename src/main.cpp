@@ -70,8 +70,9 @@ namespace
                 << "\t\toptional way to provide initial data to the adjacency decomposition.\n"
                 << '\n'
                 << "\t-m <method>\n\t--method=<method>\n"
-                << "\t\twith <method> being either \"adjacency-decomposition\" (\"ad\", default)\n"
-                << "\t\t                        or \"double-description\" (\"dd\")\n"
+                << "\t\twith <method> being \"adjacency-decomposition\" (\"ad\", default)\n"
+                << "\t\t                 or \"recursive-adjacency-decomposition\" (\"rad\")\n"
+                << "\t\t                 or \"double-description\" (\"dd\")\n"
                 << '\n'
                 << "\t-s <arg>\n\t--sorting=<arg>\n"
                 << "\t\twith <arg> being \"auto\" (default)\n"
