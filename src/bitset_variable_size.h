@@ -19,7 +19,7 @@ namespace panda
          static std::size_t unionCount(const BitsetVariableSize&, const BitsetVariableSize&, const std::size_t) noexcept;
          static bool unionContains(const BitsetVariableSize&, const BitsetVariableSize&, const BitsetVariableSize&, const std::size_t) noexcept;
          /// Underlying data type.
-         using DataType = uint32_t;
+         using DataType = uint64_t;
          /// Constructor: argument denotes number of bits.
          BitsetVariableSize(const std::size_t);
          /// Default copy constructor.

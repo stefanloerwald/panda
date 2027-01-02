@@ -11,7 +11,9 @@
 namespace panda
 {
    /// returns the number of active bits in an unsigned integer.
-   inline int popcount(uint32_t) noexcept;
+   inline int popcount(unsigned int) noexcept;
+   inline int popcount(unsigned long) noexcept;
+   inline int popcount(unsigned long long) noexcept;
 }
 
 #include "popcount.tpp"
