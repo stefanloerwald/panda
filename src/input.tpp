@@ -7,22 +7,44 @@
 #include "cast.h"
 
 template <typename Integer>
+std::tuple<panda::Vertices<Integer>, panda::Names, panda::Maps, panda::Inequalities<Integer>, std::vector<panda::algorithm::Permutation>> panda::input::verticesWithSymmetries(int argc, char** argv)
+{
+   const auto data = verticesWithSymmetries<int>(argc, argv);
+   return std::make_tuple(cast<Integer>(std::get<0>(data)),
+                          std::get<1>(data),
+                          std::get<2>(data),
+                          cast<Integer>(std::get<3>(data)),
+                          std::get<4>(data));
+}
+
+template <typename Integer>
 std::tuple<panda::Vertices<Integer>, panda::Names, panda::Maps, panda::Inequalities<Integer>> panda::input::vertices(int argc, char** argv)
 {
-   const auto data = vertices<int>(argc, argv);
-   return std::make_tuple(cast<Integer>(std::get<0>(data)),  // vertices
-                          std::get<1>(data),                 // names
-                          std::get<2>(data),                 // maps
-                          cast<Integer>(std::get<3>(data))); // inequalities
+   const auto data = verticesWithSymmetries<Integer>(argc, argv);
+   return std::make_tuple(std::get<0>(data),
+                          std::get<1>(data),
+                          std::get<2>(data),
+                          std::get<3>(data));
+}
+
+template <typename Integer>
+std::tuple<panda::Inequalities<Integer>, panda::Names, panda::Maps, panda::Vertices<Integer>, std::vector<panda::algorithm::Permutation>> panda::input::inequalitiesWithSymmetries(int argc, char** argv)
+{
+   const auto data = inequalitiesWithSymmetries<int>(argc, argv);
+   return std::make_tuple(cast<Integer>(std::get<0>(data)),
+                          std::get<1>(data),
+                          std::get<2>(data),
+                          cast<Integer>(std::get<3>(data)),
+                          std::get<4>(data));
 }
 
 template <typename Integer>
 std::tuple<panda::Inequalities<Integer>, panda::Names, panda::Maps, panda::Vertices<Integer>> panda::input::inequalities(int argc, char** argv)
 {
-   const auto data = inequalities<int>(argc, argv);
-   return std::make_tuple(cast<Integer>(std::get<0>(data)),  // inequalities
-                          std::get<1>(data),                 // names
-                          std::get<2>(data),                 // maps
-                          cast<Integer>(std::get<3>(data))); // vertices
+   const auto data = inequalitiesWithSymmetries<Integer>(argc, argv);
+   return std::make_tuple(std::get<0>(data),
+                          std::get<1>(data),
+                          std::get<2>(data),
+                          std::get<3>(data));
 }
 

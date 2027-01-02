@@ -12,6 +12,7 @@ namespace panda
    {
       FacetEnumeration,  /// Facet enumeration: input consists of vertices and rays.
       VertexEnumeration, /// Vertex enumeration: input consists of equations and inequalities.
+      Expand,            /// Expand reduced symmetry classes into full orbits.
       HelpCommand,       /// Show specific help information for an option.
       Help,              /// Show help information.
       Version,           /// Show version information.

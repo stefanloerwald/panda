@@ -8,6 +8,7 @@
 
 #include "input_detection.h"
 #include "input_method.h"
+#include "sampling.h"
 
 #include <cstring>
 
@@ -72,6 +73,14 @@ namespace
       delete [] argv[2];
       delete [] argv[1];
       delete [] argv;
+
+      char prog[] = "panda";
+      char opt_m[] = "-m=ad";
+      char opt_k[] = "-k=known.txt";
+      char opt_e[] = "-e";
+      char file[] = "file1";
+      char* eq_argv[6] = {prog, opt_m, opt_k, opt_e, file};
+      ASSERT(getFilename(5, eq_argv) == "file1", "Short options with '=' and '-e' must not swallow filename.");
    }
    void testGetInputOrder()
    {
@@ -122,10 +131,29 @@ namespace
       check("rad", Method::RecursiveAdjacencyDecomposition);
       check("recursive-adjacency-decomposition", Method::RecursiveAdjacencyDecomposition);
       check("recursive_adjacency_decomposition", Method::RecursiveAdjacencyDecomposition);
+      check("auto", Method::Auto);
 
+      ASSERT(!input::hasExplicitMethod(1, default_argv), "Default argv should not report explicit method.");
       char eq_arg[] = "--method=rad";
       char* eq_argv[2] = {prog, eq_arg};
       ASSERT(input::method(2, eq_argv) == Method::RecursiveAdjacencyDecomposition, "--method=rad parsing mismatch.");
+      ASSERT(input::hasExplicitMethod(2, eq_argv), "--method=rad should report explicit method.");
+
+      // --sampling and --sampling-cutoff must coexist cleanly with getInputOrder and getFilename
+      char samp_arg[] = "--sampling";
+      char cut_arg[] = "--sampling-cutoff=60";
+      char file_arg[] = "problem.ext";
+      char* samp_argv[4] = {prog, samp_arg, cut_arg, file_arg};
+      ASSERT(sampling::enabled(4, samp_argv), "sampling::enabled failed.");
+      ASSERT(sampling::cutoff(4, samp_argv) == 60u, "sampling::cutoff failed.");
+      ASSERT(getInputOrder(4, samp_argv) == InputOrder::Auto, "getInputOrder must ignore --sampling flags.");
+      ASSERT(getFilename(4, samp_argv) == "problem.ext", "getFilename with --sampling flags failed.");
+
+      // -e / --expand must select OperationMode::Expand without consuming filename
+      char exp_arg[] = "-e";
+      char* exp_argv[3] = {prog, exp_arg, file_arg};
+      ASSERT(detectOperationMode(3, exp_argv) == OperationMode::Expand, "detectOperationMode(-e) failed.");
+      ASSERT(getFilename(3, exp_argv) == "problem.ext", "getFilename(-e) failed.");
 
       char bad_flag[] = "-m";
       char bad_val[] = "unknown";

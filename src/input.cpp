@@ -28,6 +28,7 @@
 #include "input_map.h"
 #include "input_names.h"
 #include "input_order.h"
+#include "input_symmetry.h"
 #include "input_validity.h"
 #include "input_vertex.h"
 #include "istream_peek_line.h"
@@ -36,7 +37,7 @@ using namespace panda;
 
 namespace
 {
-   void sort(int, char**, Matrix<int>&);
+   std::vector<std::size_t> sortWithPermutation(int, char**, Matrix<int>&);
    void expandInequalities(Matrix<int>&, const Maps&);
    void expandVertices(Matrix<int>&, const Maps&);
 
@@ -112,8 +113,26 @@ namespace
    }
 }
 
+bool panda::input::hasSymmetryPermutations(int argc, char** argv)
+{
+   const auto filename = getFilename(argc, argv);
+   if ( filename.empty() )
+   {
+      return false;
+   }
+   std::ifstream file(filename.c_str());
+   for ( std::string line; std::getline(file, line); )
+   {
+      if ( implementation::isKeywordSymmetries(trimWhitespace(line)) )
+      {
+         return true;
+      }
+   }
+   return false;
+}
+
 template <>
-std::tuple<Vertices<int>, Names, Maps, Inequalities<int>> panda::input::vertices<int>(int argc, char** argv)
+std::tuple<Vertices<int>, Names, Maps, Inequalities<int>, std::vector<algorithm::Permutation>> panda::input::verticesWithSymmetries<int>(int argc, char** argv)
 {
    const auto filename = getFilename(argc, argv);
    std::ifstream file(filename.c_str());
@@ -126,6 +145,7 @@ std::tuple<Vertices<int>, Names, Maps, Inequalities<int>> panda::input::vertices
    std::size_t dimension = std::numeric_limits<std::size_t>::max();
    Names names;
    Maps maps;
+   std::vector<std::string> raw_symmetries;
    if ( !implementation::containsKeywords(file) )
    {
       throw std::invalid_argument("An inner description must be given in PANDA format.");
@@ -143,6 +163,11 @@ std::tuple<Vertices<int>, Names, Maps, Inequalities<int>> panda::input::vertices
       else if ( implementation::isKeywordMaps(token) )
       {
          maps = implementation::maps(file, names);
+      }
+      else if ( implementation::isKeywordSymmetries(token) )
+      {
+         const auto lines = implementation::symmetryLines(file);
+         raw_symmetries.insert(raw_symmetries.end(), lines.cbegin(), lines.cend());
       }
       else if ( implementation::isKeywordConvexHull(token) )
       {
@@ -166,8 +191,23 @@ std::tuple<Vertices<int>, Names, Maps, Inequalities<int>> panda::input::vertices
       }
    }
    implementation::checkConsistency(conv, cone, names, maps, dimension);
-   sort(argc, argv, cone);
-   sort(argc, argv, conv);
+   auto sym_perms = implementation::parseSymmetries(raw_symmetries, cone.size() + conv.size());
+   const auto cone_order = sortWithPermutation(argc, argv, cone);
+   const auto conv_order = sortWithPermutation(argc, argv, conv);
+   if ( !sym_perms.empty() )
+   {
+      std::vector<std::size_t> combined_order;
+      combined_order.reserve(cone_order.size() + conv_order.size());
+      for ( std::size_t idx : cone_order )
+      {
+         combined_order.push_back(idx);
+      }
+      for ( std::size_t idx : conv_order )
+      {
+         combined_order.push_back(cone_order.size() + idx);
+      }
+      implementation::permuteSymmetriesForOrder(sym_perms, combined_order);
+   }
    Matrix<int> vertices;
    vertices.reserve(cone.size() + conv.size());
    vertices.insert(vertices.end(), cone.cbegin(), cone.cend());
@@ -177,11 +217,21 @@ std::tuple<Vertices<int>, Names, Maps, Inequalities<int>> panda::input::vertices
    {
       input::implementation::checkValidityOfInequalities(vertices, known_facets);
    }
-   return std::make_tuple(vertices, names, maps, known_facets);
+   return std::make_tuple(vertices, names, maps, known_facets, sym_perms);
 }
 
 template <>
-std::tuple<Inequalities<int>, Names, Maps, Vertices<int>> panda::input::inequalities<int>(int argc, char** argv)
+std::tuple<Vertices<int>, Names, Maps, Inequalities<int>> panda::input::vertices<int>(int argc, char** argv)
+{
+   auto data = verticesWithSymmetries<int>(argc, argv);
+   return std::make_tuple(std::move(std::get<0>(data)),
+                          std::move(std::get<1>(data)),
+                          std::move(std::get<2>(data)),
+                          std::move(std::get<3>(data)));
+}
+
+template <>
+std::tuple<Inequalities<int>, Names, Maps, Vertices<int>, std::vector<algorithm::Permutation>> panda::input::inequalitiesWithSymmetries<int>(int argc, char** argv)
 {
    const auto filename = getFilename(argc, argv);
    std::ifstream file(filename.c_str());
@@ -194,6 +244,7 @@ std::tuple<Inequalities<int>, Names, Maps, Vertices<int>> panda::input::inequali
    std::size_t dimension = std::numeric_limits<std::size_t>::max();
    Names names;
    Maps maps;
+   std::vector<std::string> raw_symmetries;
    if ( !implementation::containsKeywords(file) )
    {
       throw std::invalid_argument("An outer description must be given in PANDA format.");
@@ -211,6 +262,11 @@ std::tuple<Inequalities<int>, Names, Maps, Vertices<int>> panda::input::inequali
       else if ( implementation::isKeywordMaps(token) )
       {
          maps = implementation::maps(file, names);
+      }
+      else if ( implementation::isKeywordSymmetries(token) )
+      {
+         const auto lines = implementation::symmetryLines(file);
+         raw_symmetries.insert(raw_symmetries.end(), lines.cbegin(), lines.cend());
       }
       else if ( implementation::isKeywordEquations(token) )
       {
@@ -230,21 +286,44 @@ std::tuple<Inequalities<int>, Names, Maps, Vertices<int>> panda::input::inequali
       }
    }
    implementation::checkConsistency(inequalities, names, dimension);
+   auto sym_perms = implementation::parseSymmetries(raw_symmetries, inequalities.size());
    inequalities.reserve(inequalities.size() + 2 * equations.size());
    for ( const auto& equation : equations )
    {
       inequalities.push_back(equation);
       inequalities.push_back(-1 * equation);
    }
-   sort(argc, argv, inequalities);
+   for ( auto& perm : sym_perms )
+   {
+      while ( perm.size() < inequalities.size() )
+      {
+         perm.push_back(static_cast<std::uint32_t>(perm.size()));
+      }
+   }
+   const auto ineq_order = sortWithPermutation(argc, argv, inequalities);
+   implementation::permuteSymmetriesForOrder(sym_perms, ineq_order);
    inequalities.emplace_back(inequalities.back().size(), 0);
    inequalities.back().back() = -1;
+   for ( auto& perm : sym_perms )
+   {
+      perm.push_back(static_cast<std::uint32_t>(perm.size()));
+   }
    auto known_vertices = knownVertices(argc, argv);
    if ( input::checkValidity(argc, argv) )
    {
       input::implementation::checkValidityOfVertices(inequalities, known_vertices);
    }
-   return std::make_tuple(inequalities, names, maps, known_vertices);
+   return std::make_tuple(inequalities, names, maps, known_vertices, sym_perms);
+}
+
+template <>
+std::tuple<Inequalities<int>, Names, Maps, Vertices<int>> panda::input::inequalities<int>(int argc, char** argv)
+{
+   auto data = inequalitiesWithSymmetries<int>(argc, argv);
+   return std::make_tuple(std::move(std::get<0>(data)),
+                          std::move(std::get<1>(data)),
+                          std::move(std::get<2>(data)),
+                          std::move(std::get<3>(data)));
 }
 
 namespace
@@ -333,13 +412,37 @@ namespace
       {
          throw std::invalid_argument("Failed to open file \"" + filename + "\".");
       }
-      std::string token;
-      input::advanceToNextKeyword(file, token);
-      if ( input::implementation::isKeywordInequalities(token) )
+      Inequalities<int> known;
+      bool has_inequalities = false;
+      for ( std::string token; file && input::advanceToNextKeyword(file, token); )
       {
-         return readInequalities(argc, argv, file, names, {});
+         if ( input::implementation::isKeywordNames(token) )
+         {
+            const auto known_names = input::implementation::names(file);
+            if ( !names.empty() && known_names != names )
+            {
+               throw std::invalid_argument("The \"Names\" section of the file containing known facets does not match the \"Names\" section of the input file.");
+            }
+         }
+         else if ( input::implementation::isKeywordInequalities(token) ||
+                   input::implementation::isKeywordReducedInequalities(token) )
+         {
+            auto part = readInequalities(argc, argv, file, names, {});
+            known.reserve(known.size() + part.size());
+            known.insert(known.end(), part.cbegin(), part.cend());
+            has_inequalities = true;
+         }
+         else
+         {
+            // Skip any auxiliary section (e.g. "Equations" printed by PANDA ahead of facets).
+            std::getline(file, token);
+         }
       }
-      throw std::invalid_argument("Expected no other keyword than \"Inequalities\" in a file containing known facets.");
+      if ( !has_inequalities )
+      {
+         throw std::invalid_argument("Expected an \"Inequalities\" or \"Reduced Inequalities\" section in a file containing known facets.");
+      }
+      return known;
    }
 
    Vertices<int> knownVertices(int argc, char** argv)
@@ -354,35 +457,54 @@ namespace
       {
          throw std::invalid_argument("Failed to open file \"" + filename + "\".");
       }
-      Vertices<int> conv;
-      Vertices<int> cone;
-      for ( std::string token; input::advanceToNextKeyword(file, token); )
+      Vertices<int> all_known;
+      bool has_vertices = false;
+      for ( std::string token; file && input::advanceToNextKeyword(file, token); )
       {
-         if ( input::implementation::isKeywordConvexHull(token) )
+         if ( input::implementation::isKeywordConvexHull(token) ||
+              input::implementation::isKeywordReducedConvexHull(token) )
          {
-            conv = readVerticesConvex(argc, argv, file, {});
+            const auto part = readVerticesConvex(argc, argv, file, {});
+            all_known.reserve(all_known.size() + part.size());
+            all_known.insert(all_known.end(), part.cbegin(), part.cend());
+            has_vertices = true;
          }
-         else if ( input::implementation::isKeywordConicalHull(token) )
+         else if ( input::implementation::isKeywordConicalHull(token) ||
+                   input::implementation::isKeywordReducedConicalHull(token) )
          {
-            cone = readVerticesConical(argc, argv, file, {});
+            const auto part = readVerticesConical(argc, argv, file, {});
+            all_known.reserve(all_known.size() + part.size());
+            all_known.insert(all_known.end(), part.cbegin(), part.cend());
+            has_vertices = true;
+         }
+         else if ( input::implementation::isKeywordVerticesAndRays(token) )
+         {
+            const auto part = input::implementation::verticesHomogeneous(file);
+            all_known.reserve(all_known.size() + part.size());
+            all_known.insert(all_known.end(), part.cbegin(), part.cend());
+            has_vertices = true;
          }
          else
          {
             std::getline(file, token);
          }
       }
-      conv.reserve(conv.size() + cone.size());
-      conv.insert(conv.end(), cone.cbegin(), cone.cend());
-      return conv;
+      if ( !has_vertices )
+      {
+         throw std::invalid_argument("Expected a \"Vertices\", \"Rays\", or \"Vertices / Rays\" section in a file containing known vertices.");
+      }
+      return all_known;
    }
 }
 
 namespace
 {
-   void sort(int argc, char** argv, Matrix<int>& matrix)
+   std::vector<std::size_t> sortWithPermutation(int argc, char** argv, Matrix<int>& matrix)
    {
       const auto order = getInputOrder(argc, argv);
-      algorithm::sortMatrix(matrix, order);
+      const auto perm = algorithm::computeInputOrder(matrix, order);
+      algorithm::applyInputOrder(matrix, perm);
+      return perm;
    }
 
    void expandInequalities(Matrix<int>& matrix, const Maps& maps)

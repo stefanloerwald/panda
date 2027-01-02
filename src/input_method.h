@@ -14,6 +14,8 @@ namespace panda
    {
       /// Determines the method of choice from the user (checks for command line argument --method=<m>).
       Method method(int, char**);
+      /// Returns true if the user explicitly supplied a -m / --method= option.
+      bool hasExplicitMethod(int, char**) noexcept;
    }
 }
 

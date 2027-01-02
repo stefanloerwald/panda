@@ -1365,18 +1365,27 @@ namespace
       const PermutationGroup& full_group;
       const OrbitalColoring& coloring;
       const InputOrder dd_order;
+      const bool sampling;
+      const std::size_t sampling_cutoff;
+      const bool retain_results;
       const std::vector<std::size_t> all_cols;
       GlobalFaceCache cache;
 
       RecADContext(const Matrix<Integer>& in,
                    const PermutationGroup& grp,
                    const OrbitalColoring& col,
-                   const InputOrder ord)
+                   const InputOrder ord,
+                   const bool samp,
+                   const std::size_t samp_cut,
+                   const bool retain)
       :
          input(in),
          full_group(grp),
          coloring(col),
          dd_order(ord),
+         sampling(samp),
+         sampling_cutoff(samp_cut),
+         retain_results(retain),
          all_cols(makeIndexRange(in.empty() ? 0u : in.front().size())),
          cache()
       {}
@@ -1410,7 +1419,7 @@ namespace
       // Depth >= 2 and non-trivial full group and non-trivial subface: check full-G canonical cache
       // with deadlock-free in-flight deduplication and full-G stabilizer upgrade.
       const std::size_t fast_dd_limit = std::min<std::size_t>(15u, effectiveDDSlack(r, h_group));
-      if ( depth >= 2 && !ctx.full_group.isTrivial() && m > r + fast_dd_limit )
+      if ( !ctx.sampling && depth >= 2 && !ctx.full_group.isTrivial() && m > r + fast_dd_limit )
       {
          FaceBitset b(ctx.input.size());
          for ( std::size_t i = 0; i < m; ++i )
@@ -1863,7 +1872,8 @@ namespace
 
       // BASE CASE: Simplex, Circuit, 2D Gale, or symmetry-aware PANDA Double Description.
       const std::size_t eff_slack = effectiveDDSlack(r, h_group);
-      if ( r <= 2u || m <= r + eff_slack )
+      const bool force_sampling_base = (ctx.sampling && depth > 0 && m <= ctx.sampling_cutoff);
+      if ( r <= 2u || m <= r + eff_slack || force_sampling_base )
       {
          Matrix<Integer> all_facets = solveBaseCaseFacets(ctx.input, v_idx, cols, ctx.dd_order);
          std::vector<OrbitFacet<Integer>> orbits;
@@ -1917,7 +1927,7 @@ namespace
       std::priority_queue<QItem, std::vector<QItem>, std::greater<QItem>> pq;
       std::unordered_set<FaceBitset, FaceBitsetHash> seen;
 
-      auto tryInsertPrecomp = [&](Row<Integer> f, const FaceBitset& b, const FaceBitset& key)
+      auto tryInsertPrecomp = [&](Row<Integer> f, const FaceBitset& b, const FaceBitset& key, const bool enqueue)
       {
          if ( seen.insert(key).second )
          {
@@ -1928,25 +1938,28 @@ namespace
             const std::size_t id = orbits.size();
             const std::size_t inc = b.count();
             orbits.push_back(OrbitFacet<Integer>(std::move(f), b));
-            pq.push(QItem{inc, id});
+            if ( enqueue )
+            {
+               pq.push(QItem{inc, id});
+            }
          }
       };
 
-      auto tryInsert = [&](Row<Integer> f)
+      auto tryInsert = [&](Row<Integer> f, const bool enqueue)
       {
          normalizePrimitive(f);
          const FaceBitset b = makeFaceBitset(ctx.input, v_idx, cols, f);
          const FaceBitset key = h_group.isTrivial()
             ? b
             : h_group.canonicalize(b, false, &ctx.coloring).canonical;
-         tryInsertPrecomp(std::move(f), b, key);
+         tryInsertPrecomp(std::move(f), b, key, enqueue);
       };
 
       if ( initial_seeds != nullptr )
       {
          for ( std::size_t i = 0; i < initial_seeds->size(); ++i )
          {
-            tryInsert((*initial_seeds)[i]);
+            tryInsert((*initial_seeds)[i], true);
          }
       }
       if ( orbits.empty() )
@@ -1954,7 +1967,7 @@ namespace
          Matrix<Integer> heur = findInitialFacets(ctx.input, v_idx, cols);
          for ( std::size_t i = 0; i < heur.size(); ++i )
          {
-            tryInsert(std::move(heur[i]));
+            tryInsert(std::move(heur[i]), true);
          }
       }
       if ( orbits.empty() )
@@ -1963,10 +1976,13 @@ namespace
          Matrix<Integer> all_facets = solveBaseCaseFacets(ctx.input, v_idx, cols, ctx.dd_order);
          for ( std::size_t i = 0; i < all_facets.size(); ++i )
          {
-            tryInsert(std::move(all_facets[i]));
+            tryInsert(std::move(all_facets[i]), false);
          }
          return orbits;
       }
+
+      const bool enqueue_neighbors = (depth == 0 || !ctx.sampling);
+      const bool release_popped = (depth == 0 && !ctx.retain_results);
 
       if ( num_threads <= 1 )
       {
@@ -1974,8 +1990,13 @@ namespace
          {
             const QItem item = pq.top();
             pq.pop();
-            const Row<Integer> f_row = orbits[item.idx].ineq;
-            const FaceBitset f_bits = orbits[item.idx].bitset;
+            Row<Integer> f_row = release_popped ? std::move(orbits[item.idx].ineq) : orbits[item.idx].ineq;
+            FaceBitset f_bits = release_popped ? std::move(orbits[item.idx].bitset) : orbits[item.idx].bitset;
+            if ( release_popped )
+            {
+               Row<Integer>().swap(orbits[item.idx].ineq);
+               std::vector<std::uint64_t>().swap(orbits[item.idx].bitset.words);
+            }
 
             std::vector<std::size_t> f_verts;
             f_verts.reserve(item.inc);
@@ -2015,7 +2036,8 @@ namespace
             }
             for ( std::size_t ri = 0; ri < ridge_orbits.size(); ++ri )
             {
-               tryInsert(rotateFacet(ctx.input, v_idx, cols, f_row, f_vals, child_cols, ridge_orbits[ri].ineq));
+               tryInsert(rotateFacet(ctx.input, v_idx, cols, f_row, f_vals, child_cols, ridge_orbits[ri].ineq),
+                         enqueue_neighbors);
             }
          }
          return orbits;
@@ -2052,8 +2074,18 @@ namespace
                   }
                   const QItem item = pq.top();
                   pq.pop();
-                  f_row = orbits[item.idx].ineq;
-                  f_bits = orbits[item.idx].bitset;
+                  if ( release_popped )
+                  {
+                     f_row = std::move(orbits[item.idx].ineq);
+                     f_bits = std::move(orbits[item.idx].bitset);
+                     Row<Integer>().swap(orbits[item.idx].ineq);
+                     std::vector<std::uint64_t>().swap(orbits[item.idx].bitset.words);
+                  }
+                  else
+                  {
+                     f_row = orbits[item.idx].ineq;
+                     f_bits = orbits[item.idx].bitset;
+                  }
                   inc = item.inc;
                   ++active;
                   if ( pq.empty() && active == 1 && depth <= 2 && inc > (r - 1u) + 12u )
@@ -2131,7 +2163,7 @@ namespace
                   std::lock_guard<std::mutex> lk(q_mtx);
                   for ( std::size_t ci = 0; ci < cands.size(); ++ci )
                   {
-                     tryInsertPrecomp(std::move(cands[ci].f), cands[ci].b, cands[ci].key);
+                     tryInsertPrecomp(std::move(cands[ci].f), cands[ci].b, cands[ci].key, enqueue_neighbors);
                   }
                   --active;
                   if ( pq.empty() && active == 0 )
@@ -2283,6 +2315,22 @@ Matrix<Integer> panda::algorithm::recursiveAdjacencyDecomposition(
    const TagType tag,
    const std::function<void(const Row<Integer>&)>& on_new_class)
 {
+   return recursiveAdjacencyDecompositionWithOptions(
+      input, maps, known_output, equations, dd_order, threads, tag, RecADOptions(), on_new_class);
+}
+
+template <typename Integer, typename TagType>
+Matrix<Integer> panda::algorithm::recursiveAdjacencyDecompositionWithOptions(
+   const Matrix<Integer>& input,
+   const Maps& maps,
+   const Matrix<Integer>& known_output,
+   const Equations<Integer>& equations,
+   const InputOrder dd_order,
+   const int threads,
+   const TagType tag,
+   const RecADOptions& options,
+   const std::function<void(const Row<Integer>&)>& on_new_class)
+{
    if ( input.empty() || input.front().empty() )
    {
       return Matrix<Integer>();
@@ -2291,9 +2339,20 @@ Matrix<Integer> panda::algorithm::recursiveAdjacencyDecomposition(
    const std::size_t m = input.size();
    const std::size_t full_dim = input.front().size();
 
-   // Extract exact permutation group on input generators from PANDA Maps.
+   // Extract exact permutation group on input generators from PANDA Maps + any explicit permutations.
    std::vector<Permutation> perm_gens;
    const bool perm_ok = extractPermutationGenerators(input, maps, tag, perm_gens);
+   if ( perm_ok && !options.extra_perm_gens.empty() )
+   {
+      for ( std::size_t gi = 0; gi < options.extra_perm_gens.size(); ++gi )
+      {
+         if ( options.extra_perm_gens[gi].size() == m &&
+              !isIdentityPermutation(options.extra_perm_gens[gi]) )
+         {
+            perm_gens.push_back(options.extra_perm_gens[gi]);
+         }
+      }
+   }
    if ( !perm_ok )
    {
       // Non-bijective maps on input rows: fall back to Double Description + PANDA classes.
@@ -2421,7 +2480,13 @@ Matrix<Integer> panda::algorithm::recursiveAdjacencyDecomposition(
       }
    }
 
-   RecADContext<Integer> ctx(input, full_group, coloring, dd_order);
+   RecADContext<Integer> ctx(input,
+                             full_group,
+                             coloring,
+                             dd_order,
+                             options.sampling,
+                             options.sampling_cutoff,
+                             options.retain_results);
    const int eff_threads = (threads > 0) ? threads : 1;
 
    std::mutex out_mtx;
@@ -2438,7 +2503,10 @@ Matrix<Integer> panda::algorithm::recursiveAdjacencyDecomposition(
       {
          on_new_class(full_row);
       }
-      results.push_back(std::move(full_row));
+      if ( options.retain_results )
+      {
+         results.push_back(std::move(full_row));
+      }
    };
 
    const Matrix<Integer>* seed_ptr = proj_seeds.empty() ? nullptr : &proj_seeds;
