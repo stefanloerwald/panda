@@ -30,6 +30,7 @@
 #include <utility>
 #include <vector>
 
+#include "algorithm_auto_symmetry.h"
 #include "algorithm_classes.h"
 #include "algorithm_fourier_motzkin_elimination.h"
 #include "algorithm_integer_operations.h"
@@ -2291,9 +2292,20 @@ Matrix<Integer> panda::algorithm::recursiveAdjacencyDecomposition(
    const std::size_t m = input.size();
    const std::size_t full_dim = input.front().size();
 
-   // Extract exact permutation group on input generators from PANDA Maps.
+   // Extract exact permutation group on input generators from PANDA Maps,
+   // or automatically detect affine/projective symmetries when no Maps are supplied.
    std::vector<Permutation> perm_gens;
-   const bool perm_ok = extractPermutationGenerators(input, maps, tag, perm_gens);
+   bool perm_ok = true;
+   bool auto_expand_orbits = false;
+   if ( maps.empty() )
+   {
+      perm_gens = detectSymmetryGenerators(input, tag);
+      auto_expand_orbits = !perm_gens.empty();
+   }
+   else
+   {
+      perm_ok = extractPermutationGenerators(input, maps, tag, perm_gens);
+   }
    if ( !perm_ok )
    {
       // Non-bijective maps on input rows: fall back to Double Description + PANDA classes.
@@ -2361,7 +2373,7 @@ Matrix<Integer> panda::algorithm::recursiveAdjacencyDecomposition(
                b.set(vi);
             }
          }
-         const FaceBitset key = full_group.isTrivial()
+         const FaceBitset key = (full_group.isTrivial() || auto_expand_orbits)
             ? b
             : full_group.canonicalize(b, false, &coloring).canonical;
          if ( seen.insert(key).second )
@@ -2433,12 +2445,59 @@ Matrix<Integer> panda::algorithm::recursiveAdjacencyDecomposition(
       {
          return;
       }
-      std::lock_guard<std::mutex> lk(out_mtx);
-      if ( on_new_class )
+      if ( !auto_expand_orbits )
       {
-         on_new_class(full_row);
+         std::lock_guard<std::mutex> lk(out_mtx);
+         if ( on_new_class )
+         {
+            on_new_class(full_row);
+         }
+         results.push_back(std::move(full_row));
+         return;
       }
-      results.push_back(std::move(full_row));
+
+      // Zero-config symmetry mode (maps.empty()): expand the discovered orbit back
+      // into every individual facet / vertex so output semantics remain identical.
+      const FaceBitset b0 = makeFaceBitset(input, all_verts, top_cols, proj_row);
+      const std::vector<Permutation>& sgens = full_group.strongGenerators();
+      std::unordered_set<FaceBitset, FaceBitsetHash> orb_seen;
+      std::vector<FaceBitset> orb_list;
+      orb_seen.insert(b0);
+      orb_list.push_back(b0);
+      for ( std::size_t qi = 0; qi < orb_list.size(); ++qi )
+      {
+         for ( std::size_t gi = 0; gi < sgens.size(); ++gi )
+         {
+            FaceBitset nxt = applyPermutation(sgens[gi], orb_list[qi]);
+            if ( orb_seen.insert(nxt).second )
+            {
+               orb_list.push_back(std::move(nxt));
+            }
+         }
+      }
+
+      Matrix<Integer> expanded_rows;
+      expanded_rows.reserve(orb_list.size());
+      expanded_rows.push_back(std::move(full_row));
+      for ( std::size_t oi = 1u; oi < orb_list.size(); ++oi )
+      {
+         const Row<Integer> g_proj = ineqFromFacetBitset(input, all_verts, top_cols, orb_list[oi]);
+         Row<Integer> g_full = liftAndNormalizeOutput(g_proj, top_cols, full_dim, equations, tag);
+         if ( !isTrivialHomogenizationRow(g_full) )
+         {
+            expanded_rows.push_back(std::move(g_full));
+         }
+      }
+
+      std::lock_guard<std::mutex> lk(out_mtx);
+      for ( std::size_t ei = 0; ei < expanded_rows.size(); ++ei )
+      {
+         if ( on_new_class )
+         {
+            on_new_class(expanded_rows[ei]);
+         }
+         results.push_back(std::move(expanded_rows[ei]));
+      }
    };
 
    const Matrix<Integer>* seed_ptr = proj_seeds.empty() ? nullptr : &proj_seeds;

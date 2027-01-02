@@ -1,0 +1,24 @@
+
+//-------------------------------------------------------------------------------//
+// Author: Stefan Lörwald, Universität Heidelberg                                //
+// License: CC BY-NC 4.0 http://creativecommons.org/licenses/by-nc/4.0/legalcode //
+//-------------------------------------------------------------------------------//
+
+#ifndef EXTERN
+   #error EXTERN must be defined
+#endif
+
+#ifndef Integer
+   #error Integer must be defined
+#endif
+
+namespace panda
+{
+   namespace algorithm
+   {
+      EXTERN template std::vector<Permutation> detectSymmetryGenerators(const Matrix<Integer>&, tag::facet);
+      EXTERN template std::vector<Permutation> detectSymmetryGenerators(const Matrix<Integer>&, tag::vertex);
+      EXTERN template PermutationGroup detectSymmetryGroup(const Matrix<Integer>&, tag::facet);
+      EXTERN template PermutationGroup detectSymmetryGroup(const Matrix<Integer>&, tag::vertex);
+   }
+}
