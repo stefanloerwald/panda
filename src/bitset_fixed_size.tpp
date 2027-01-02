@@ -24,6 +24,10 @@ panda::BitsetFixedSize<Size>::BitsetFixedSize(const std::size_t b)
 template <std::size_t Size>
 bool panda::BitsetFixedSize<Size>::equals(const BitsetFixedSize<Size>& second, const std::size_t max) const noexcept
 {
+   if ( max == 0 )
+   {
+      return true;
+   }
    const auto end = data.cbegin() + 1 + (max - 1) / std::numeric_limits<DataType>::digits;
    return std::equal(data.cbegin(), end, second.data.cbegin());
 }
@@ -31,10 +35,14 @@ bool panda::BitsetFixedSize<Size>::equals(const BitsetFixedSize<Size>& second, c
 template <std::size_t Size>
 bool panda::BitsetFixedSize<Size>::contains(const BitsetFixedSize<Size>& second, const std::size_t max) const noexcept
 {
+   if ( max == 0 )
+   {
+      return true;
+   }
    const auto end = 1u + (max - 1) / std::numeric_limits<DataType>::digits;
    for ( std::size_t i = 0; i < end; ++i )
    {
-      if ( (data[i] & second.data[i]) != second.data[i] )
+      if ( (second.data[i] & ~data[i]) != 0 )
       {
          return false;
       }
@@ -45,6 +53,10 @@ bool panda::BitsetFixedSize<Size>::contains(const BitsetFixedSize<Size>& second,
 template <std::size_t Size>
 std::size_t panda::BitsetFixedSize<Size>::count(const std::size_t max) const noexcept
 {
+   if ( max == 0 )
+   {
+      return 0;
+   }
    std::size_t total{0};
    const auto end = data.cbegin() + 1 + (max - 1) / std::numeric_limits<DataType>::digits;
    for ( auto it = data.cbegin(); it != end; ++it )
@@ -57,6 +69,10 @@ std::size_t panda::BitsetFixedSize<Size>::count(const std::size_t max) const noe
 template <std::size_t Size>
 panda::BitsetFixedSize<Size> panda::BitsetFixedSize<Size>::merge(const BitsetFixedSize<Size>& second, const std::size_t max) const noexcept
 {
+   if ( max == 0 )
+   {
+      return *this;
+   }
    auto result = *this;
    const auto end = 1 + (max - 1) / std::numeric_limits<DataType>::digits;
    for ( std::size_t i = 0; i < end; ++i )
@@ -69,7 +85,7 @@ panda::BitsetFixedSize<Size> panda::BitsetFixedSize<Size>::merge(const BitsetFix
 template <std::size_t Size>
 void panda::BitsetFixedSize<Size>::set(const std::size_t index) noexcept
 {
-   const auto mask = static_cast<DataType>(1u) << (index % std::numeric_limits<DataType>::digits);
+   const auto mask = static_cast<DataType>(1ULL) << (index % std::numeric_limits<DataType>::digits);
    assert(index / std::numeric_limits<DataType>::digits < Size );
    data[index / std::numeric_limits<DataType>::digits] |= mask;
 }
@@ -77,13 +93,15 @@ void panda::BitsetFixedSize<Size>::set(const std::size_t index) noexcept
 template <std::size_t Size>
 std::size_t panda::BitsetFixedSize<Size>::unionCount(const BitsetFixedSize<Size>& a, const BitsetFixedSize<Size>& b, const std::size_t max) noexcept
 {
+   if ( max == 0 )
+   {
+      return 0;
+   }
    std::size_t total{0};
    const auto end_a = a.data.cbegin() + 1 + (max - 1) / std::numeric_limits<typename BitsetFixedSize<Size>::DataType>::digits;
    for ( auto ita = a.data.cbegin(), itb = b.data.cbegin(); ita != end_a; ++ita, ++itb )
    {
-      total += static_cast<std::size_t>(popcount(*ita));
-      total += static_cast<std::size_t>(popcount(*itb));
-      total -= static_cast<std::size_t>(popcount((*ita) & (*itb)));
+      total += static_cast<std::size_t>(popcount((*ita) | (*itb)));
    }
    return total;
 }
@@ -91,10 +109,14 @@ std::size_t panda::BitsetFixedSize<Size>::unionCount(const BitsetFixedSize<Size>
 template <std::size_t Size>
 bool panda::BitsetFixedSize<Size>::unionContains(const BitsetFixedSize<Size>& a, const BitsetFixedSize<Size>& b, const BitsetFixedSize<Size>& inner, const std::size_t max) noexcept
 {
+   if ( max == 0 )
+   {
+      return true;
+   }
    const auto end = 1u + (max - 1) / std::numeric_limits<typename BitsetFixedSize<Size>::DataType>::digits;
    for ( std::size_t i = 0; i < end; ++i )
    {
-      if ( ((a.data[i] | b.data[i]) & inner.data[i]) != inner.data[i] )
+      if ( (inner.data[i] & ~(a.data[i] | b.data[i])) != 0 )
       {
          return false;
       }

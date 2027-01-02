@@ -79,6 +79,9 @@ namespace
    /// Executes full FME using the input's existing order.
    template <typename Integer>
    Matrix<Integer> fourierMotzkinEliminationFixedOrder(Matrix<Integer>);
+   /// Strips all-zero and positive-scalar-duplicate rows while preserving first-occurrence order.
+   template <typename Integer>
+   void deduplicatePositiveRays(Matrix<Integer>&);
 }
 
 template <typename Integer>
@@ -91,6 +94,7 @@ template <typename Integer>
 Matrix<Integer> panda::algorithm::fourierMotzkinElimination(Matrix<Integer> input, const InputOrder order)
 {
    assert( !input.empty() );
+   deduplicatePositiveRays(input);
    if ( order == InputOrder::Auto && input.size() > 1 )
    {
       return autoRaceDispatch(input, true).first;
@@ -118,6 +122,7 @@ template <typename Integer>
 Matrix<Integer> panda::algorithm::fourierMotzkinEliminationHeuristic(Matrix<Integer> input)
 {
    assert( !input.empty() );
+   deduplicatePositiveRays(input);
    algorithm::sortMatrix(input, InputOrder::ClusteredMode);
    auto matrix = input;
    appendNegativeIdentityMatrix(matrix);
@@ -147,6 +152,74 @@ Matrix<Integer> panda::algorithm::fourierMotzkinEliminationHeuristic(Matrix<Inte
 
 namespace
 {
+   template <typename Integer>
+   void deduplicatePositiveRays(Matrix<Integer>& input)
+   {
+      if ( input.size() <= 1u )
+      {
+         return;
+      }
+      using KeyPair = std::pair<Row<Integer>, std::size_t>;
+      std::vector<KeyPair> keyed;
+      keyed.reserve(input.size());
+      std::vector<bool> keep(input.size(), true);
+      std::size_t kept_count = 0;
+      for ( std::size_t i = 0; i < input.size(); ++i )
+      {
+         Row<Integer> nr = input[i];
+         const auto g = algorithm::gcd(nr);
+         if ( g == 0 )
+         {
+            keep[i] = false;
+            continue;
+         }
+         if ( g > 1 )
+         {
+            nr /= g;
+         }
+         keyed.push_back(std::make_pair(std::move(nr), i));
+      }
+      if ( keyed.empty() )
+      {
+         input.resize(1u);
+         return;
+      }
+      std::sort(keyed.begin(), keyed.end(), [](const KeyPair& a, const KeyPair& b)
+      {
+         if ( a.first != b.first )
+         {
+            return a.first < b.first;
+         }
+         return a.second < b.second;
+      });
+      ++kept_count;
+      for ( std::size_t i = 1; i < keyed.size(); ++i )
+      {
+         if ( keyed[i].first == keyed[i - 1].first )
+         {
+            keep[keyed[i].second] = false;
+         }
+         else
+         {
+            ++kept_count;
+         }
+      }
+      if ( kept_count == input.size() )
+      {
+         return;
+      }
+      Matrix<Integer> unique_rows;
+      unique_rows.reserve(kept_count);
+      for ( std::size_t i = 0; i < input.size(); ++i )
+      {
+         if ( keep[i] )
+         {
+            unique_rows.push_back(std::move(input[i]));
+         }
+      }
+      input = std::move(unique_rows);
+   }
+
    template <typename Integer>
    Matrix<Integer> fourierMotzkinEliminationFixedOrder(Matrix<Integer> input)
    {

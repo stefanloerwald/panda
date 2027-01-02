@@ -21,7 +21,7 @@ namespace panda
          static std::size_t unionCount(const BitsetFixedSize<Size>&, const BitsetFixedSize<Size>&, const std::size_t) noexcept;
          static bool unionContains(const BitsetFixedSize<Size>&, const BitsetFixedSize<Size>&, const BitsetFixedSize<Size>&, const std::size_t) noexcept;
          /// Underlying data type.
-         using DataType = uint32_t;
+         using DataType = uint64_t;
          /// Constructor: argument denotes number of bits.
          BitsetFixedSize(const std::size_t);
          /// Default copy constructor.

@@ -14,18 +14,36 @@
 namespace panda
 {
    #if defined(__GNUC__) || defined(__clang__)
-      #include <type_traits>
-      int popcount(uint32_t n) noexcept
+      int popcount(unsigned int n) noexcept
       {
-         static_assert(std::is_same<uint32_t, unsigned int>::value, "`__builtin_popcount` expects an `unsigned int`, but the provided parameter is of type `uint32_t` which is not the same as `unsigned int` on this machine.");
          return __builtin_popcount(n);
       }
-   #else
-      int popcount(uint32_t n) noexcept
+      int popcount(unsigned long n) noexcept
       {
-          n = n - ((n >> 1) & 0x55555555);
-          n = (n & 0x33333333) + ((n >> 2) & 0x33333333);
-          return (((n + (n >> 4)) & 0x0F0F0F0F) * 0x01010101) >> 24;
+         return __builtin_popcountl(n);
+      }
+      int popcount(unsigned long long n) noexcept
+      {
+         return __builtin_popcountll(n);
+      }
+   #else
+      int popcount(unsigned int n) noexcept
+      {
+         uint32_t v = static_cast<uint32_t>(n);
+         v = v - ((v >> 1) & 0x55555555u);
+         v = (v & 0x33333333u) + ((v >> 2) & 0x33333333u);
+         return static_cast<int>((((v + (v >> 4)) & 0x0F0F0F0Fu) * 0x01010101u) >> 24);
+      }
+      int popcount(unsigned long long n) noexcept
+      {
+         uint64_t v = static_cast<uint64_t>(n);
+         v = v - ((v >> 1) & 0x5555555555555555ULL);
+         v = (v & 0x3333333333333333ULL) + ((v >> 2) & 0x3333333333333333ULL);
+         return static_cast<int>((((v + (v >> 4)) & 0x0F0F0F0F0F0F0F0FULL) * 0x0101010101010101ULL) >> 56);
+      }
+      int popcount(unsigned long n) noexcept
+      {
+         return popcount(static_cast<unsigned long long>(n));
       }
    #endif
 }

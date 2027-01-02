@@ -197,6 +197,20 @@ namespace
             ASSERT(facets == ref, "Facet mismatch across InputOrder values.");
          }
       }
+      {
+         // Duplicate and positive-scaled inequalities must deduplicate cleanly to the 4 unit-square vertices
+         Matrix<int> dup_ineqs{
+            {-1, 0, 0}, {-2, 0, 0}, {-5, 0, 0},
+            {1, 0, -1}, {3, 0, -3},
+            {0, -1, 0}, {0, -4, 0},
+            {0, 1, -1}, {0, 2, -2},
+            {0, 0, -1}
+         };
+         auto sq_verts = algorithm::fourierMotzkinElimination(dup_ineqs);
+         std::sort(sq_verts.begin(), sq_verts.end());
+         const Matrix<int> expected{{0, 0, 1}, {0, 1, 1}, {1, 0, 1}, {1, 1, 1}};
+         ASSERT(sq_verts == expected, "Duplicate/scaled inequalities must yield the 4 unit-square vertices.");
+      }
    }
 }
 
