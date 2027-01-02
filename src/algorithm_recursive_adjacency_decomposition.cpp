@@ -37,6 +37,7 @@
 #include "algorithm_matrix_operations.h"
 #include "algorithm_row_operations.h"
 #include "algorithm_symmetry_group.h"
+#include "algorithm_balinski.h"
 #include "big_integer.h"
 #include "safe_integer.h"
 
@@ -1917,6 +1918,21 @@ namespace
       std::priority_queue<QItem, std::vector<QItem>, std::greater<QItem>> pq;
       std::unordered_set<FaceBitset, FaceBitsetHash> seen;
 
+      FaceBitset nonzero_gens(ctx.input.size());
+      for ( std::size_t i = 0; i < m; ++i )
+      {
+         const Row<Integer>& vr = ctx.input[v_idx[i]];
+         for ( std::size_t c = 0; c < r; ++c )
+         {
+            if ( vr[cols[c]] != 0 )
+            {
+               nonzero_gens.set(v_idx[i]);
+               break;
+            }
+         }
+      }
+      BalinskiTracker balinski(r, ctx.input.size(), nonzero_gens, h_group);
+
       auto tryInsertPrecomp = [&](Row<Integer> f, const FaceBitset& b, const FaceBitset& key)
       {
          if ( seen.insert(key).second )
@@ -1928,6 +1944,7 @@ namespace
             const std::size_t id = orbits.size();
             const std::size_t inc = b.count();
             orbits.push_back(OrbitFacet<Integer>(std::move(f), b));
+            balinski.onOrbitDiscovered(b);
             pq.push(QItem{inc, id});
          }
       };
@@ -1972,8 +1989,13 @@ namespace
       {
          while ( !pq.empty() )
          {
+            if ( balinski.canTerminate() )
+            {
+               break;
+            }
             const QItem item = pq.top();
             pq.pop();
+            balinski.onOrbitPopped(item.idx);
             const Row<Integer> f_row = orbits[item.idx].ineq;
             const FaceBitset f_bits = orbits[item.idx].bitset;
 
@@ -2017,6 +2039,7 @@ namespace
             {
                tryInsert(rotateFacet(ctx.input, v_idx, cols, f_row, f_vals, child_cols, ridge_orbits[ri].ineq));
             }
+            balinski.onValidOrbitExpanded();
          }
          return orbits;
       }
@@ -2042,7 +2065,7 @@ namespace
                {
                   std::unique_lock<std::mutex> lk(q_mtx);
                   q_cv.wait(lk, [&]() { return !pq.empty() || finished || w_exc != nullptr; });
-                  if ( w_exc != nullptr || (pq.empty() && finished) )
+                  if ( w_exc != nullptr || finished )
                   {
                      break;
                   }
@@ -2050,8 +2073,15 @@ namespace
                   {
                      continue;
                   }
+                  if ( active == 0 && balinski.canTerminate() )
+                  {
+                     finished = true;
+                     q_cv.notify_all();
+                     break;
+                  }
                   const QItem item = pq.top();
                   pq.pop();
+                  balinski.onOrbitPopped(item.idx);
                   f_row = orbits[item.idx].ineq;
                   f_bits = orbits[item.idx].bitset;
                   inc = item.inc;
@@ -2133,8 +2163,12 @@ namespace
                   {
                      tryInsertPrecomp(std::move(cands[ci].f), cands[ci].b, cands[ci].key);
                   }
+                  if ( child_r == r - 1u )
+                  {
+                     balinski.onValidOrbitExpanded();
+                  }
                   --active;
-                  if ( pq.empty() && active == 0 )
+                  if ( active == 0 && (pq.empty() || balinski.canTerminate()) )
                   {
                      finished = true;
                   }
