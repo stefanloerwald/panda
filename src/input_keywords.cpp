@@ -37,11 +37,13 @@ bool panda::input::implementation::isKeyword(const std::string& string) noexcept
            isKeywordReducedConicalHull(string) ||
            isKeywordConvexHull(string) ||
            isKeywordReducedConvexHull(string) ||
+           isKeywordVerticesAndRays(string) ||
            isKeywordDimension(string) ||
            isKeywordEquations(string) ||
            isKeywordInequalities(string) ||
            isKeywordReducedInequalities(string) ||
            isKeywordMaps(string) ||
+           isKeywordSymmetries(string) ||
            isKeywordNames(string) ||
            isKeywordEnd(string) );
 }
@@ -105,6 +107,14 @@ bool panda::input::implementation::isKeywordReducedConvexHull(const std::string&
            string == "Reduced Vertices:");
 }
 
+bool panda::input::implementation::isKeywordVerticesAndRays(const std::string& string) noexcept
+{
+   return (string == "Vertices / Rays" ||
+           string == "Vertices / Rays:" ||
+           string == "Reduced Vertices / Rays" ||
+           string == "Reduced Vertices / Rays:");
+}
+
 bool panda::input::implementation::isKeywordDimension(const std::string& string) noexcept
 {
    return (string == "DIM" ||
@@ -163,6 +173,22 @@ bool panda::input::implementation::isKeywordMaps(const std::string& string) noex
            string == "MAPS_SECTION:" ||
            string == "Maps" ||
            string == "Maps:");
+}
+
+bool panda::input::implementation::isKeywordSymmetries(const std::string& string) noexcept
+{
+   return (string == "VERTEX_PERMUTATIONS" ||
+           string == "VERTEX_PERMUTATIONS:" ||
+           string == "VertexPermutations" ||
+           string == "VertexPermutations:" ||
+           string == "PERMUTATIONS" ||
+           string == "PERMUTATIONS:" ||
+           string == "Permutations" ||
+           string == "Permutations:" ||
+           string == "SYMMETRIES" ||
+           string == "SYMMETRIES:" ||
+           string == "Symmetries" ||
+           string == "Symmetries:");
 }
 
 bool panda::input::implementation::isKeywordNames(const std::string& string) noexcept

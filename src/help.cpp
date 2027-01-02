@@ -131,18 +131,37 @@ namespace
 
    void printHelpCommandMethod()
    {
-      std::cout << "There are three methods implemented in " << project::application_acronym << " to transform representations of polytopes: adjacency decomposition (AD), recursive adjacency decomposition (RAD), and double description (DD).\n"
+      std::cout << "There are three methods implemented in " << project::application_acronym << " to transform representations of polytopes: adjacency decomposition (AD), recursive adjacency decomposition (RAD), and double description (DD), plus an automatic selector (auto).\n"
                 << "By default, " << project::application_acronym << " uses AD to calculate the outer description of polytopes.\n"
                 << "RAD recursively decomposes high-incidence faces using symmetry groups (BSGS), exact pyramid peeling, closed-form low-slack solvers, and cached canonical subfaces, which can dramatically accelerate highly degenerate symmetric polytopes.\n"
-                << "For non-symmetrical or small polytopes, DD might be advantageous.\n"
+                << "For non-symmetrical or small polytopes, DD (or \"auto\") might be advantageous.\n"
                 << "You may select the chosen method by passing the \"-m\" / \"--method=\" command.\n"
                 << "Example usage:\n"
                 << "\t./" << project::binary_name << " myproblem -m ad\n"
                 << "\t./" << project::binary_name << " myproblem -m rad\n"
                 << "\t./" << project::binary_name << " myproblem -m dd\n"
+                << "\t./" << project::binary_name << " myproblem -m auto\n"
                 << "\t./" << project::binary_name << " myproblem --method=recursive-adjacency-decomposition\n"
                 << "\t./" << project::binary_name << " myproblem --method=double-description\n"
                 << "\t./" << project::binary_name << " myproblem --method=ad\n";
+   }
+
+   void printHelpCommandSampling()
+   {
+      std::cout << "Adjacency Sampling (--sampling) trades exhaustive completeness for drastically reduced runtime on large polytopes.\n"
+                << "In recursive adjacency decomposition, subfaces with at most <cutoff> active generators (default: 40) are solved completely,\n"
+                << "while larger subfaces sample ridges from initial heuristic subfacets without exhaustively enqueuing inner subfacets.\n"
+                << "Example usage:\n"
+                << "\t./" << project::binary_name << " myproblem --sampling\n"
+                << "\t./" << project::binary_name << " myproblem --sampling --sampling-cutoff=60\n";
+   }
+
+   void printHelpCommandExpand()
+   {
+      std::cout << "Orbit expansion (-e / --expand) expands reduced symmetry-class representatives into their full orbits under Maps,\n"
+                << "reporting per-class orbit sizes to stderr and full expanded inequalities or vertices/rays to stdout.\n"
+                << "Example usage:\n"
+                << "\t./" << project::binary_name << " my_reduced_problem --expand\n";
    }
 
    void printHelpCommandSorting()
@@ -191,11 +210,25 @@ namespace
 
    }
 
+   void printHelpCommandSymmetries()
+   {
+      std::cout << "Symmetries can be supplied in the input file in two ways:\n"
+                << "\t1. \"Maps:\" affine coordinate maps (including rational affine maps such as \"x/2+y/2 x/2-y/2\" or \"3/5x+4/5y 4/5x-3/5y\").\n"
+                << "\t2. \"Symmetries:\" / \"VERTEX_PERMUTATIONS:\" combinatorial generator permutations on the input rows\n"
+                << "\t   (as 0-based or 1-based full image lists, or 1-based GAP disjoint cycle notation such as \"(1,2)(3,4)\"),\n"
+                << "\t   used directly by Recursive Adjacency Decomposition (\"-m rad\" / \"-m auto\").\n";
+   }
+
    int printHelpCommand(const std::string& command)
    {
       if ( command == "c" || command == "-c" || command == "check" || command == "--check" )
       {
          printHelpCommandCheck();
+      }
+      else if ( command == "symmetries" || command == "maps" ||
+                command == "vertex-permutations" || command == "vertex_permutations" )
+      {
+         printHelpCommandSymmetries();
       }
       else if ( command == "h" || command == "-h" || command == "--h" || command == "help" || command == "-help" || command == "--help" || command == "?" )
       {
@@ -205,13 +238,27 @@ namespace
       {
          printHelpCommandIntegerType();
       }
-      else if ( command == "k" || command == "-k" || command == "known_facets" || command == "--known_facets" || command == "known_vertices" || command == "--known_vertices" || command == "known_data" || command == "--known_data" )
+      else if ( command == "k" || command == "-k" ||
+                command == "known-facets" || command == "--known-facets" ||
+                command == "known_facets" || command == "--known_facets" ||
+                command == "known-vertices" || command == "--known-vertices" ||
+                command == "known_vertices" || command == "--known_vertices" ||
+                command == "known-data" || command == "--known-data" ||
+                command == "known_data" || command == "--known_data" )
       {
          printHelpCommandKnownData();
       }
       else if ( command == "m" || command == "-m" || command == "method" || command == "--method" )
       {
          printHelpCommandMethod();
+      }
+      else if ( command == "sampling" || command == "--sampling" || command == "sampling-cutoff" || command == "--sampling-cutoff" )
+      {
+         printHelpCommandSampling();
+      }
+      else if ( command == "e" || command == "-e" || command == "expand" || command == "--expand" )
+      {
+         printHelpCommandExpand();
       }
       else if ( command == "s" || command == "-s" || command == "sorting" || command == "--sorting" )
       {

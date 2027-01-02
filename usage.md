@@ -34,12 +34,20 @@ For a technical description on how to run PANDA, click here.
 
 For detailed help on a specific option, use the --help-command parameter, e.g. `--help-command=threads`.
 #### Method
-PANDA implements three top-level representation conversion methods:
+PANDA implements three top-level representation conversion methods, plus an automatic selector:
 - `adjacency-decomposition` (short form `ad`, default): parallel adjacency decomposition.
 - `recursive-adjacency-decomposition` (short form `rad`): multi-level parallel recursive adjacency decomposition with Schreier-Sims (BSGS) permutation-group symmetry reduction, exact k-fold pyramid peeling, closed-form low-slack base cases, min-incidence scheduling, and canonical subface caching. Particularly effective on highly degenerate symmetric polytopes whose facets are too large for a single flat double-description step.
 - `double-description` (short form `dd`): direct double description (Fourier-Motzkin elimination). Often fastest for small or non-symmetrical polytopes.
+- `auto`: automatically chooses `dd` for small or single-threaded non-symmetrical inputs without prior seeds, and `rad` otherwise.
 
-You may select the method with the command line parameter `-m <arg>` / `--method=<arg>`, where `<arg>` is `adjacency-decomposition` (`ad`), `recursive-adjacency-decomposition` (`rad`), or `double-description` (`dd`).
+You may select the method with the command line parameter `-m <arg>` / `--method=<arg>`, where `<arg>` is `adjacency-decomposition` (`ad`), `recursive-adjacency-decomposition` (`rad`), `double-description` (`dd`), or `auto`.
+
+#### Adjacency Sampling
+For large polytopes where exhaustive enumeration is intractable, you can pass `--sampling` (and optionally `--sampling-cutoff=<n>`, default `40`) to sample facet or vertex classes rapidly via recursive adjacency sampling.
+
+#### Symmetry Maps, Permutation Symmetries, and Orbit Expansion
+Symmetries may be supplied either as affine coordinate `Maps` (including rational coefficients with a common denominator per map, e.g. `x/2+y/2 x/2-y/2`) or as combinatorial index permutations under `VertexPermutations:` / `Symmetries:` (0-based image lists, 1-based image lists, or 1-based disjoint cycle notation such as `(1,2)(3,4)`).
+To expand a reduced system of symmetry-class representatives into full orbits under `Maps` and report per-class orbit sizes, run `panda --expand <file>` (or `-e`).
 
 Note for adjacency decomposition and recursive adjacency decomposition for vertex enumeration:
 

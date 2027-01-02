@@ -7,6 +7,7 @@
 #include "input_vertex.h"
 
 #include <cassert>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -91,6 +92,53 @@ ConvexHull<int> panda::input::implementation::verticesConvex(std::istream& strea
       std::getline(stream, token);
    }
    return conv;
+}
+
+Vertices<int> panda::input::implementation::verticesHomogeneous(std::istream& stream)
+{
+   Vertices<int> rows;
+   std::string token;
+   if ( !std::getline(stream, token) )
+   {
+      throw std::invalid_argument("Cannot read homogeneous vertices / rays: file is at an invalid position.");
+   }
+   token = trimWhitespace(token);
+   if ( !isKeywordVerticesAndRays(token) )
+   {
+      throw std::invalid_argument("Cannot read homogeneous vertices / rays: file is at an invalid position.");
+   }
+   while ( stream && !isKeyword(trimWhitespace(peekLine(stream))) )
+   {
+      std::string line;
+      if ( !std::getline(stream, line) )
+      {
+         break;
+      }
+      line = trimWhitespace(line);
+      if ( line.empty() )
+      {
+         continue;
+      }
+      std::istringstream ls(line);
+      Row<int> row;
+      for ( int val; ls >> val; )
+      {
+         row.push_back(val);
+      }
+      if ( !row.empty() )
+      {
+         if ( row.back() < 0 )
+         {
+            row *= -1;
+         }
+         rows.push_back(std::move(row));
+      }
+   }
+   if ( stream && isKeywordEnd(firstWord(peekLine(stream))) )
+   {
+      std::getline(stream, token);
+   }
+   return rows;
 }
 
 ConvexHull<int> panda::input::implementation::vertices(std::istream& stream)

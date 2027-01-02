@@ -44,6 +44,20 @@ Method panda::input::method(int argc, char** argv)
    return Method::AdjacencyDecomposition; // default value
 }
 
+bool panda::input::hasExplicitMethod(int argc, char** argv) noexcept
+{
+   for ( int i = 1; i < argc; ++i )
+   {
+      if ( std::strcmp(argv[i], "-m") == 0 ||
+           std::strncmp(argv[i], "-m=", 3) == 0 ||
+           std::strncmp(argv[i], "--method=", 9) == 0 )
+      {
+         return true;
+      }
+   }
+   return false;
+}
+
 namespace
 {
    Method detectMethod(char* argument)
@@ -65,6 +79,10 @@ namespace
            std::strcmp(argument, "recursive_adjacency_decomposition") == 0 )
       {
          return Method::RecursiveAdjacencyDecomposition;
+      }
+      if ( std::strcmp(argument, "auto") == 0 )
+      {
+         return Method::Auto;
       }
       throw std::invalid_argument("Expected argument to option \"--method\".");
    }

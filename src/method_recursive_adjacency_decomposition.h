@@ -19,5 +19,14 @@ namespace panda
       int recursiveAdjacencyDecomposition<OperationMode::FacetEnumeration>(int, char**);
       template <>
       int recursiveAdjacencyDecomposition<OperationMode::VertexEnumeration>(int, char**);
+
+      /// Automatically selects Double Description (for small / single-threaded asymmetric inputs)
+      /// or Recursive Adjacency Decomposition (for symmetric / seeded / large parallel inputs).
+      template <OperationMode>
+      int autoSelect(int, char**);
+      template <>
+      int autoSelect<OperationMode::FacetEnumeration>(int, char**);
+      template <>
+      int autoSelect<OperationMode::VertexEnumeration>(int, char**);
    }
 }

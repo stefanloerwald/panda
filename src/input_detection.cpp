@@ -82,6 +82,11 @@ InputOrder panda::getInputOrder(int argc, char** argv)
       {
          return inputOrder(argv[i] + 10);
       }
+      else if ( std::strcmp(argv[i], "--sampling") == 0 ||
+                std::strncmp(argv[i], "--sampling-cutoff=", 18) == 0 )
+      {
+         continue;
+      }
       else if ( std::strncmp(argv[i], "-s", 2) == 0 || std::strncmp(argv[i], "--s", 3) == 0 )
       {
          throw std::invalid_argument("Illegal parameter. Did you mean \"-s <order>\" or \"--sorting=<order>\"?");
@@ -126,8 +131,10 @@ namespace
 {
    bool requiresParameter(char* argument) noexcept
    {
-      return (std::strcmp(argument, "-c") != 0 && // --check
-              std::strcmp(argument, "-f") != 0);  // --filter
+      return (std::strchr(argument, '=') == nullptr &&
+              std::strcmp(argument, "-c") != 0 && // --check
+              std::strcmp(argument, "-f") != 0 && // --filter
+              std::strcmp(argument, "-e") != 0);  // --expand
    }
 
    std::set<Keyword> keywords(const PositionGuardedFile& pg)
@@ -273,6 +280,11 @@ namespace
               std::strcmp(argv[i], "--version") == 0 )
          {
             return OperationMode::Version;
+         }
+         if ( std::strcmp(argv[i], "-e") == 0 ||
+              std::strcmp(argv[i], "--expand") == 0 )
+         {
+            return OperationMode::Expand;
          }
       }
       return OperationMode::Undecided;

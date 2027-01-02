@@ -12,7 +12,8 @@ namespace panda
    {
       AdjacencyDecomposition,
       DoubleDescription,
-      RecursiveAdjacencyDecomposition
+      RecursiveAdjacencyDecomposition,
+      Auto
    };
 }
 

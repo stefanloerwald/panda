@@ -8,17 +8,25 @@
 
 #include <cassert>
 
+#include "input.h"
 #include "input_method.h"
 #include "method_adjacency_decomposition.h"
 #include "method_double_description.h"
 #include "method_recursive_adjacency_decomposition.h"
+#include "sampling.h"
 
 using namespace panda;
 
 int panda::method::facetEnumeration(int argc, char** argv)
 {
    assert( argc > 0 && argv != nullptr );
-   const auto method = input::method(argc, argv);
+   auto method = input::method(argc, argv);
+   if ( method == Method::AdjacencyDecomposition &&
+        !input::hasExplicitMethod(argc, argv) &&
+        (sampling::enabled(argc, argv) || input::hasSymmetryPermutations(argc, argv)) )
+   {
+      method = Method::RecursiveAdjacencyDecomposition;
+   }
    constexpr auto mode = OperationMode::FacetEnumeration;
    switch ( method )
    {
@@ -33,6 +41,10 @@ int panda::method::facetEnumeration(int argc, char** argv)
       case Method::RecursiveAdjacencyDecomposition:
       {
          return method::recursiveAdjacencyDecomposition<mode>(argc, argv);
+      }
+      case Method::Auto:
+      {
+         return method::autoSelect<mode>(argc, argv);
       }
    }
    return 1;

@@ -10,6 +10,7 @@
 #include "git_revision.h"
 #include "help.h"
 #include "input_detection.h"
+#include "method_expand.h"
 #include "method_facet_enumeration.h"
 #include "method_vertex_enumeration.h"
 
@@ -33,6 +34,10 @@ int main(int argc, char** argv)
       case OperationMode::VertexEnumeration:
       {
          return method::vertexEnumeration(argc, argv);
+      }
+      case OperationMode::Expand:
+      {
+         return method::expand(argc, argv);
       }
       case OperationMode::HelpCommand:
       {
@@ -73,6 +78,14 @@ namespace
                 << "\t\twith <method> being \"adjacency-decomposition\" (\"ad\", default)\n"
                 << "\t\t                 or \"recursive-adjacency-decomposition\" (\"rad\")\n"
                 << "\t\t                 or \"double-description\" (\"dd\")\n"
+                << "\t\t                 or \"auto\".\n"
+                << '\n'
+                << "\t--sampling\n\t--sampling-cutoff=<n>\n"
+                << "\t\tenables incomplete Adjacency Sampling in recursive adjacency decomposition\n"
+                << "\t\twith subface generator cutoff <n> (default: 40).\n"
+                << '\n'
+                << "\t-e\n\t--expand\n"
+                << "\t\texpands reduced symmetry-class representatives into full orbits under Maps.\n"
                 << '\n'
                 << "\t-s <arg>\n\t--sorting=<arg>\n"
                 << "\t\twith <arg> being \"auto\" (default)\n"

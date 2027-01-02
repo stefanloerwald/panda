@@ -35,5 +35,27 @@ namespace panda
          int,
          tag::vertex,
          const std::function<void(const Row<Integer>&)>&);
+
+      EXTERN template Matrix<Integer> recursiveAdjacencyDecompositionWithOptions(
+         const Matrix<Integer>&,
+         const Maps&,
+         const Matrix<Integer>&,
+         const Equations<Integer>&,
+         InputOrder,
+         int,
+         tag::facet,
+         const RecADOptions&,
+         const std::function<void(const Row<Integer>&)>&);
+
+      EXTERN template Matrix<Integer> recursiveAdjacencyDecompositionWithOptions(
+         const Matrix<Integer>&,
+         const Maps&,
+         const Matrix<Integer>&,
+         const Equations<Integer>&,
+         InputOrder,
+         int,
+         tag::vertex,
+         const RecADOptions&,
+         const std::function<void(const Row<Integer>&)>&);
    }
 }

@@ -32,6 +32,8 @@ namespace panda
          bool isKeywordConvexHull(const std::string&) noexcept;
          /// Returns true if the string is a keyword for a reduced convex hull.
          bool isKeywordReducedConvexHull(const std::string&) noexcept;
+         /// Returns true if the string is a keyword for combined homogeneous vertices / rays output.
+         bool isKeywordVerticesAndRays(const std::string&) noexcept;
          /// Returns true if the string is a keyword for dimension.
          bool isKeywordDimension(const std::string&) noexcept;
          /// Returns true if the string is a keyword for equations.
@@ -42,6 +44,8 @@ namespace panda
          bool isKeywordReducedInequalities(const std::string&) noexcept;
          /// Returns true if the string is a keyword for maps.
          bool isKeywordMaps(const std::string&) noexcept;
+         /// Returns true if the string is a keyword for combinatorial permutation symmetries.
+         bool isKeywordSymmetries(const std::string&) noexcept;
          /// Returns true if the string is a keyword for names.
          bool isKeywordNames(const std::string&) noexcept;
       }

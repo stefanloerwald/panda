@@ -20,6 +20,8 @@ namespace panda
          ConicalHull<int> verticesConical(std::istream&);
          /// Returns a convex hull (PANDA format).
          ConvexHull<int> verticesConvex(std::istream&);
+         /// Returns homogeneous vertices and rays from an AD/RAD "Vertices / Rays:" section.
+         Vertices<int> verticesHomogeneous(std::istream&);
          /// Returns a convex hull (raw format).
          ConvexHull<int> vertices(std::istream&);
       }
