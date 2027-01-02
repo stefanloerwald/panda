@@ -23,6 +23,7 @@
 #include "concurrency.h"
 #include "joining_thread.h"
 #include "message_passing_interface_session.h"
+#include "scope_guard.h"
 
 using namespace panda;
 
@@ -136,28 +137,35 @@ namespace
       {
          auto tmp = algorithm::normalize(known_output.front(), equations);
          tmp = algorithm::classRepresentative(tmp, maps, TagType{});
-         manager.put(Matrix<Integer>{tmp});
-      }
-      else
-      {
-         auto facets = algorithm::fourierMotzkinEliminationHeuristic(matrix);
-         for ( auto& facet : facets )
+         if ( known_output.size() == 1 )
          {
-            facet = algorithm::classRepresentative(facet, maps, TagType{});
+            manager.put(Matrix<Integer>{tmp});
+            return std::async(std::launch::deferred, [](){});
          }
-         manager.put(facets);
-      }
-      // Add the remaining known facets from file asynchronously.
-      auto future = std::async(std::launch::async, [&]()
-      {
-         for ( const auto& facet : known_output )
+         // Wake first worker without releasing the master's initial worker reservation yet.
+         manager.put(tmp);
+         auto future = std::async(std::launch::async, [&]()
          {
-            auto tmp = algorithm::normalize(facet, equations);
-            tmp = algorithm::classRepresentative(tmp, maps, TagType{});
-            manager.put(tmp);
-         }
-      });
-      return future;
+            const auto release_guard = makeScopeGuard([&]()
+            {
+               manager.put(Matrix<Integer>{});
+            });
+            for ( std::size_t i = 1; i < known_output.size(); ++i )
+            {
+               auto next_tmp = algorithm::normalize(known_output[i], equations);
+               next_tmp = algorithm::classRepresentative(next_tmp, maps, TagType{});
+               manager.put(next_tmp);
+            }
+         });
+         return future;
+      }
+      auto facets = algorithm::fourierMotzkinEliminationHeuristic(matrix);
+      for ( auto& facet : facets )
+      {
+         facet = algorithm::classRepresentative(facet, maps, TagType{});
+      }
+      manager.put(facets);
+      return std::async(std::launch::deferred, [](){});
    }
 
    template <typename Integer>

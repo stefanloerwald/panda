@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <iosfwd>
 
 namespace panda
 {
@@ -15,6 +16,13 @@ namespace panda
 
    /// Absolute value.
    inline SafeInteger abs(SafeInteger);
+}
+
+/// Stream output for SafeInteger.
+inline std::ostream& operator<<(std::ostream&, const panda::SafeInteger&);
+
+namespace panda
+{
 
    class SafeInteger
    {
@@ -106,6 +114,8 @@ namespace panda
          inline SafeInteger operator-() const;
          /// Absolute value.
          friend SafeInteger abs(SafeInteger);
+         /// Stream output.
+         friend std::ostream& (::operator<<)(std::ostream&, const SafeInteger&);
       public:
          /// Underlying data type.
          using DataType = int64_t;

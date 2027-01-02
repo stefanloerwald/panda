@@ -9,7 +9,9 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdlib>
+#include <iomanip>
 #include <limits>
+#include <ostream>
 #include <stdexcept>
 
 using namespace panda;
@@ -84,6 +86,36 @@ BigInteger panda::abs(BigInteger input) noexcept
 {
    input.sign = BigInteger::Sign::Positive;
    return input;
+}
+
+std::ostream& operator<<(std::ostream& stream, const panda::BigInteger& input)
+{
+   if ( input.isZero() )
+   {
+      return stream << 0;
+   }
+   if ( input.isNegative() )
+   {
+      stream << '-';
+   }
+   BigInteger mag = abs(input);
+   const BigInteger base(1000000000);
+   std::vector<int> chunks;
+   while ( mag > 0 )
+   {
+      const BigInteger rem = mag % base;
+      chunks.push_back(static_cast<int>(rem));
+      mag /= base;
+   }
+   stream << chunks.back();
+   const auto old_fill = stream.fill('0');
+   for ( std::size_t i = chunks.size() - 1; i > 0; )
+   {
+      --i;
+      stream << std::setw(9) << chunks[i];
+   }
+   stream.fill(old_fill);
+   return stream;
 }
 
 BigInteger panda::BigInteger::divideMagnitudesWithRemainder(const BigInteger& second)

@@ -7,7 +7,10 @@
 #include "testing_gear.h"
 
 #include "algorithm_row_operations.h"
+#include "big_integer.h"
+#include "safe_integer.h"
 
+#include <cstdint>
 #include <sstream>
 #include <stdexcept>
 
@@ -137,6 +140,26 @@ namespace
       Equations<int> eqs{{1, 0, 0, 1}, {0, 1, 1, 0}};
       ASSERT((panda::algorithm::normalize(r, eqs) == Row<int>{0, 0, 1, 0}), "Normalization invalid.");
       ASSERT((r == Row<int>{0, 1, 2, 0}), "Normalization modified row.");
+
+      // Negative leading coefficient in equation must NOT flip inequality orientation:
+      // Inequality: x0 + 2*x1 <= 3 -> (1, 2, -3). Equation: -x0 + x1 = 0 (so x0 = x1 => 3*x1 <= 3 => x1 <= 1 -> (0, 1, -1)).
+      Row<int> ineq{1, 2, -3};
+      Equations<int> neg_eq{{-1, 1, 0}};
+      ASSERT((panda::algorithm::normalize(ineq, neg_eq) == Row<int>{0, 1, -1}), "Negative equation pivot flipped inequality sign.");
+
+      // Large 64-bit SafeInteger and BigInteger output (> INT_MAX) must not throw or truncate
+      const std::int64_t big64 = 5000000000LL;
+      Row<SafeInteger> sr{SafeInteger(big64), SafeInteger(-big64), SafeInteger(2)};
+      std::ostringstream ss_safe;
+      algorithm::prettyPrint(ss_safe, sr, Names{"x", "y"}, "<=");
+      ASSERT(ss_safe.str() == "5000000000x -5000000000y <= -2", "SafeInteger > INT_MAX prettyPrint failed.");
+
+      BigInteger huge(big64);
+      huge *= BigInteger(big64); // 2.5e19 > UINT64_MAX
+      Row<BigInteger> br{huge, BigInteger(3)};
+      std::ostringstream ss_big;
+      algorithm::printFractional(ss_big, br);
+      ASSERT(ss_big.str() == "25000000000000000000/3 ", "BigInteger printFractional failed.");
    }
 
    void gcd()
