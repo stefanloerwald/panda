@@ -11,7 +11,8 @@ namespace panda
    enum class Method
    {
       AdjacencyDecomposition,
-      DoubleDescription
+      DoubleDescription,
+      RecursiveAdjacencyDecomposition
    };
 }
 

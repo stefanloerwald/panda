@@ -34,11 +34,14 @@ For a technical description on how to run PANDA, click here.
 
 For detailed help on a specific option, use the --help-command parameter, e.g. `--help-command=threads`.
 #### Method
-For transformation from V-description to H-description it is possible to use the double description method instead of the adjacency decomposition.
-Note that double description method is usually slower than adjacency decomposition, especially if you have symmetry information at hand.
-You may select the method with the command line parameter `-m <arg>` / `--method=<arg>`, where `<arg>` is either `adjacency-decomposition` (short form `ad`) or `double-description` (short form `dd`).
+PANDA implements three top-level representation conversion methods:
+- `adjacency-decomposition` (short form `ad`, default): parallel adjacency decomposition.
+- `recursive-adjacency-decomposition` (short form `rad`): multi-level parallel recursive adjacency decomposition with Schreier-Sims (BSGS) permutation-group symmetry reduction, exact k-fold pyramid peeling, closed-form low-slack base cases, min-incidence scheduling, and canonical subface caching. Particularly effective on highly degenerate symmetric polytopes whose facets are too large for a single flat double-description step.
+- `double-description` (short form `dd`): direct double description (Fourier-Motzkin elimination). Often fastest for small or non-symmetrical polytopes.
 
-Note for adjacency decomposition for vertex enumeration:
+You may select the method with the command line parameter `-m <arg>` / `--method=<arg>`, where `<arg>` is `adjacency-decomposition` (`ad`), `recursive-adjacency-decomposition` (`rad`), or `double-description` (`dd`).
+
+Note for adjacency decomposition and recursive adjacency decomposition for vertex enumeration:
 
 As during this process a newly found row can either be a vertex or an extremal ray, the output cannot be separated.
 If the last coefficient is zero, then it represents a ray, otherwise a vertex.

@@ -60,6 +60,12 @@ namespace
       {
          return Method::AdjacencyDecomposition;
       }
+      if ( std::strcmp(argument, "rad") == 0 ||
+           std::strcmp(argument, "recursive-adjacency-decomposition") == 0 ||
+           std::strcmp(argument, "recursive_adjacency_decomposition") == 0 )
+      {
+         return Method::RecursiveAdjacencyDecomposition;
+      }
       throw std::invalid_argument("Expected argument to option \"--method\".");
    }
 }

@@ -131,14 +131,16 @@ namespace
 
    void printHelpCommandMethod()
    {
-      std::cout << "There are two methods implemented in " << project::application_acronym << " to transform representations of polytopes: adjacency decomposition (AD) and double description (DD).\n"
+      std::cout << "There are three methods implemented in " << project::application_acronym << " to transform representations of polytopes: adjacency decomposition (AD), recursive adjacency decomposition (RAD), and double description (DD).\n"
                 << "By default, " << project::application_acronym << " uses AD to calculate the outer description of polytopes.\n"
-                << "However, for non-symmetrical polytopes, DD might be advantageous.\n"
+                << "RAD recursively decomposes high-incidence faces using symmetry groups (BSGS), exact pyramid peeling, closed-form low-slack solvers, and cached canonical subfaces, which can dramatically accelerate highly degenerate symmetric polytopes.\n"
+                << "For non-symmetrical or small polytopes, DD might be advantageous.\n"
                 << "You may select the chosen method by passing the \"-m\" / \"--method=\" command.\n"
                 << "Example usage:\n"
                 << "\t./" << project::binary_name << " myproblem -m ad\n"
+                << "\t./" << project::binary_name << " myproblem -m rad\n"
                 << "\t./" << project::binary_name << " myproblem -m dd\n"
-                << "\t./" << project::binary_name << " myproblem -m double-description\n"
+                << "\t./" << project::binary_name << " myproblem --method=recursive-adjacency-decomposition\n"
                 << "\t./" << project::binary_name << " myproblem --method=double-description\n"
                 << "\t./" << project::binary_name << " myproblem --method=ad\n";
    }

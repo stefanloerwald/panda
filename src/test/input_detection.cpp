@@ -7,6 +7,7 @@
 #include "testing_gear.h"
 
 #include "input_detection.h"
+#include "input_method.h"
 
 #include <cstring>
 
@@ -17,6 +18,7 @@ namespace
    void testContainsMultipleFilenames();
    void testGetFilename();
    void testGetInputOrder();
+   void testGetMethod();
 }
 
 int main()
@@ -25,6 +27,7 @@ try
    testContainsMultipleFilenames();
    testGetFilename();
    testGetInputOrder();
+   testGetMethod();
 }
 catch ( const TestingGearException& e )
 {
@@ -95,6 +98,39 @@ namespace
       check("nz_asc", InputOrder::NonZeroEntriesAscending);
       check("nz_desc", InputOrder::NonZeroEntriesDescending);
       check("rev", InputOrder::Reverse);
+   }
+
+   void testGetMethod()
+   {
+      auto check = [](const char* arg, const Method expected)
+      {
+         char flag[] = "-m";
+         char val[64];
+         strcpy(val, arg);
+         char* argv[3] = {nullptr, flag, val};
+         ASSERT(input::method(3, argv) == expected, "Method parsing mismatch.");
+      };
+      char prog[] = "panda";
+      char* default_argv[1] = {prog};
+      ASSERT(input::method(1, default_argv) == Method::AdjacencyDecomposition, "Default method should be AdjacencyDecomposition.");
+      check("ad", Method::AdjacencyDecomposition);
+      check("adjacency-decomposition", Method::AdjacencyDecomposition);
+      check("adjacency_decomposition", Method::AdjacencyDecomposition);
+      check("dd", Method::DoubleDescription);
+      check("double-description", Method::DoubleDescription);
+      check("double_description", Method::DoubleDescription);
+      check("rad", Method::RecursiveAdjacencyDecomposition);
+      check("recursive-adjacency-decomposition", Method::RecursiveAdjacencyDecomposition);
+      check("recursive_adjacency_decomposition", Method::RecursiveAdjacencyDecomposition);
+
+      char eq_arg[] = "--method=rad";
+      char* eq_argv[2] = {prog, eq_arg};
+      ASSERT(input::method(2, eq_argv) == Method::RecursiveAdjacencyDecomposition, "--method=rad parsing mismatch.");
+
+      char bad_flag[] = "-m";
+      char bad_val[] = "unknown";
+      char* bad_argv[3] = {prog, bad_flag, bad_val};
+      ASSERT_ANY_EXCEPTION(input::method(3, bad_argv), "Unknown method should throw.");
    }
 }
 

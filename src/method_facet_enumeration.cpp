@@ -11,6 +11,7 @@
 #include "input_method.h"
 #include "method_adjacency_decomposition.h"
 #include "method_double_description.h"
+#include "method_recursive_adjacency_decomposition.h"
 
 using namespace panda;
 
@@ -28,6 +29,10 @@ int panda::method::facetEnumeration(int argc, char** argv)
       case Method::DoubleDescription:
       {
          return method::doubleDescription<mode>(argc, argv);
+      }
+      case Method::RecursiveAdjacencyDecomposition:
+      {
+         return method::recursiveAdjacencyDecomposition<mode>(argc, argv);
       }
    }
    return 1;
