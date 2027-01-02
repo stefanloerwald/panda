@@ -17,6 +17,13 @@ namespace panda
 
    /// Absolute value.
    BigInteger abs(BigInteger) noexcept;
+}
+
+/// Stream output for BigInteger.
+std::ostream& operator<<(std::ostream&, const panda::BigInteger&);
+
+namespace panda
+{
 
    class BigInteger
    {
@@ -97,6 +104,8 @@ namespace panda
          BigInteger operator-() const;
          /// Absolute value.
          friend BigInteger abs(BigInteger) noexcept;
+         /// Stream output.
+         friend std::ostream& (::operator<<)(std::ostream&, const BigInteger&);
       private:
          /// Underlying data type.
          using DataType = uint_fast32_t;

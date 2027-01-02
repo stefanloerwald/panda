@@ -8,9 +8,9 @@
 
 #include <condition_variable>
 #include <cstddef>
+#include <deque>
 #include <mutex>
 #include <set>
-#include <vector>
 
 #include "matrix.h"
 #include "names.h"
@@ -43,7 +43,7 @@ namespace panda
          mutable std::condition_variable condition;
          mutable std::set<Row<Integer>> rows;
          using Iterator = typename std::set<Row<Integer>>::iterator;
-         mutable std::vector<Iterator> iterators;
+         mutable std::deque<Iterator> iterators;
          mutable std::size_t counter;
       private:
          /// checks if all jobs are done.

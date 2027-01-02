@@ -24,12 +24,6 @@ using namespace panda;
 template <typename Integer>
 std::ostream& operator<<(std::ostream& output, const Row<Integer>& row)
 {
-   return (output << cast<int>(row));
-}
-
-template <>
-std::ostream& operator<<(std::ostream& output, const Row<int>& row)
-{
    for ( const auto& e : row )
    {
       if ( e >= 0 )
@@ -43,12 +37,6 @@ std::ostream& operator<<(std::ostream& output, const Row<int>& row)
 
 template <typename Integer>
 void panda::algorithm::prettyPrint(std::ostream& output, const Row<Integer>& row, const Names& names, const char* relation)
-{
-   prettyPrint(output, cast<int>(row), names, relation);
-}
-
-template <>
-void panda::algorithm::prettyPrint(std::ostream& output, const Row<int>& row, const Names& names, const char* relation)
 {
    if ( names.empty() )
    {
@@ -88,17 +76,15 @@ void panda::algorithm::prettyPrint(std::ostream& output, const Row<int>& row, co
          printed_something = true;
       }
    }
+   if ( !printed_something )
+   {
+      output << 0;
+   }
    output << ' ' << relation << ' ' << algorithm::rhs(row);
 }
 
 template <typename Integer>
 void panda::algorithm::prettyPrintln(std::ostream& output, const Row<Integer>& row, const Names& names, const char* relation)
-{
-   prettyPrintln(output, cast<int>(row), names, relation);
-}
-
-template <>
-void panda::algorithm::prettyPrintln(std::ostream& output, const Row<int>& row, const Names& names, const char* relation)
 {
    prettyPrint(output, row, names, relation);
    output << '\n';
@@ -107,24 +93,20 @@ void panda::algorithm::prettyPrintln(std::ostream& output, const Row<int>& row, 
 template <typename Integer>
 void panda::algorithm::printFractional(std::ostream& stream, const Vertex<Integer>& vertex)
 {
-   printFractional(stream, cast<int>(vertex));
-}
-
-template <>
-void panda::algorithm::printFractional(std::ostream& stream, const Vertex<int>& vertex)
-{
    assert( !vertex.empty() );
    assert( vertex.back() != 0 );
    const auto denominator_is_negative = (vertex.back() < 0);
-   const auto denominator = ((denominator_is_negative) ? -1 : 1) * vertex.back();
+   const Integer denominator = denominator_is_negative ? Integer(-vertex.back()) : vertex.back();
    for ( std::size_t i = 0; i + 1 < vertex.size(); ++i )
    {
       const auto gcd_value = gcd(vertex[i], denominator);
       assert( gcd_value != 0 );
-      stream << ((denominator_is_negative) ? -1 : 1) * vertex[i] / gcd_value;
-      if ( denominator / gcd_value != 1 )
+      const Integer numer = denominator_is_negative ? Integer(-vertex[i]) : vertex[i];
+      const Integer reduced_den = denominator / gcd_value;
+      stream << (numer / gcd_value);
+      if ( reduced_den != 1 )
       {
-         stream << '/' << denominator / gcd_value;
+         stream << '/' << reduced_den;
       }
       stream << ' ';
    }
@@ -230,8 +212,16 @@ Row<Integer> panda::algorithm::normalize(Row<Integer> row, const Equations<Integ
       {
          const auto a = row[index];
          const auto b = eq[index];
-         row *= b;
-         row -= a * eq;
+         if ( b > 0 )
+         {
+            row *= b;
+            row -= a * eq;
+         }
+         else
+         {
+            row *= Integer(-b);
+            row += a * eq;
+         }
       }
    }
    const auto gcd_value = gcd(row);

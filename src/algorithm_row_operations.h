@@ -16,8 +16,6 @@
 /// Unnamed output of a row.
 template <typename Integer>
 std::ostream& operator<<(std::ostream&, const panda::Row<Integer>&);
-template <>
-std::ostream& operator<<(std::ostream&, const panda::Row<int>&);
 
 /// Addition of a row onto another.
 template <typename Integer>
@@ -72,14 +70,6 @@ namespace panda
       /// Unnamed output of a vertex that may have fractional values.
       template <typename Integer>
       void printFractional(std::ostream&, const Vertex<Integer>&);
-
-      // explicit instantiations for type int:
-      template <>
-      void prettyPrint(std::ostream&, const Row<int>&, const Names&, const char*);
-      template <>
-      void prettyPrintln(std::ostream&, const Row<int>&, const Names&, const char*);
-      template <>
-      void printFractional(std::ostream&, const Vertex<int>&);
    }
 }
 

@@ -78,6 +78,36 @@ try
       getter.join();
       setter.join();
    }
+   { // put() detecting workers == 0 && iterators.empty() must wake blocked getters directly without an extra get()
+      List<int, tag::facet> list({});
+      list.put(Facets<int>{{0}});
+      ASSERT(list.get() == Facet<int>{0}, "Data returned is invalid.");
+      std::atomic<bool> ready = ATOMIC_VAR_INIT(false);
+      std::mutex mutex;
+      std::condition_variable cv;
+      std::thread getter1([&]()
+      {
+         {
+            std::unique_lock<std::mutex> lock(mutex);
+            ready.store(true);
+            cv.notify_all();
+         }
+         ASSERT(list.get().empty(), "Blocked getter1 must receive empty termination row.");
+      });
+      std::thread getter2([&]()
+      {
+         ASSERT(list.get().empty(), "Blocked getter2 must receive empty termination row.");
+      });
+      std::thread setter([&]()
+      {
+         std::unique_lock<std::mutex> lock(mutex);
+         cv.wait(lock, [&]() { return ready.load(); });
+         list.put(Facets<int>{{0}}); // already known -> --workers == 0 && iterators.empty()
+      });
+      getter1.join();
+      getter2.join();
+      setter.join();
+   }
 }
 catch ( const TestingGearException& e )
 {

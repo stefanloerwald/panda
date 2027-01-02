@@ -5,6 +5,7 @@
 //-------------------------------------------------------------------------------//
 
 #include <limits>
+#include <ostream>
 #include <stdexcept>
 #include <string>
 
@@ -38,6 +39,11 @@ panda::SafeInteger panda::SafeInteger::operator-() const
 panda::SafeInteger panda::abs(SafeInteger n)
 {
    return (n < 0) ? -n : n;
+}
+
+std::ostream& operator<<(std::ostream& stream, const panda::SafeInteger& n)
+{
+   return stream << n.data;
 }
 
 namespace panda

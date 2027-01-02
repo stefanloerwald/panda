@@ -12,6 +12,7 @@
 #include <cassert>
 #include <iostream>
 
+#include "algorithm_integer_operations.h"
 #include "algorithm_row_operations.h"
 
 using namespace panda;
@@ -123,6 +124,30 @@ namespace
    void subtractEquation(Map& map, const Index& index, const Equation<Integer>& equation)
    {
       assert( equation[index] != 0 );
+      bool used = false;
+      for ( const auto& image : map )
+      {
+         for ( const auto& term : image )
+         {
+            if ( term.first == index )
+            {
+               used = true;
+               break;
+            }
+         }
+         if ( used )
+         {
+            break;
+         }
+      }
+      if ( !used )
+      {
+         return;
+      }
+      const auto& e_piv = equation[index];
+      const bool neg_piv = (e_piv < 0);
+      const Factor abs_piv = static_cast<Factor>(static_cast<int>(neg_piv ? Integer(-e_piv) : e_piv));
+      const Factor sign_piv = neg_piv ? static_cast<Factor>(-1) : static_cast<Factor>(1);
       for ( auto& image : map )
       {
          Image new_image;
@@ -134,16 +159,17 @@ namespace
                {
                   if ( equation[j] != 0 )
                   {
-                     new_image.push_back(std::make_pair(j, -term.second * equation[j]));
+                     const Factor eq_j = static_cast<Factor>(static_cast<int>(equation[j]));
+                     new_image.push_back(std::make_pair(j, static_cast<Factor>(-sign_piv * term.second * eq_j)));
                   }
                }
             }
             else
             {
-               new_image.push_back(term);
+               new_image.push_back(std::make_pair(term.first, static_cast<Factor>(term.second * abs_piv)));
             }
-            image = new_image;
          }
+         image = std::move(new_image);
       }
    }
 
@@ -161,24 +187,43 @@ namespace
    }
 
    /// Simplification of a map: If an image is something like [1x1 + 2x2 -1x1 +1x2],
-   /// it can be simplified to [3x2].
+   /// it can be simplified to [3x2]. Also divides by any map-wide positive GCD > 1.
    void simplify(Map& map)
    {
+      Factor map_gcd = 0;
       for ( auto& image : map )
       {
          std::sort(image.begin(), image.end());
-         for ( std::size_t i = 0; i + 1 < image.size(); ++i )
+         Image compacted;
+         compacted.reserve(image.size());
+         for ( const auto& term : image )
          {
-            if ( image[i].first == image[i + 1].first ) // same Index
+            if ( !compacted.empty() && compacted.back().first == term.first )
             {
-               image[i].second += image[i + 1].second; // merge factors
-               image.erase(image.begin() + static_cast<Image::difference_type>(i) + 1);     // erase unused term
-               if ( image[i].second == 0 )
+               compacted.back().second = static_cast<Factor>(compacted.back().second + term.second);
+               if ( compacted.back().second == 0 )
                {
-                  image.erase(image.begin() + static_cast<Image::difference_type>(i)); // erase unused item
-                  --i; // decrement i because the current i needs to be revisited
+                  compacted.pop_back();
                }
-               --i; // decrement i because we erased the next item
+            }
+            else if ( term.second != 0 )
+            {
+               compacted.push_back(term);
+            }
+         }
+         image = std::move(compacted);
+         for ( const auto& term : image )
+         {
+            map_gcd = algorithm::gcd(map_gcd, term.second);
+         }
+      }
+      if ( map_gcd > 1 )
+      {
+         for ( auto& image : map )
+         {
+            for ( auto& term : image )
+            {
+               term.second = static_cast<Factor>(term.second / map_gcd);
             }
          }
       }

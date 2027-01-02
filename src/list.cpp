@@ -44,6 +44,12 @@ void panda::List<Integer, TagType>::put(const Matrix<Integer>& matrix) const
    }
    std::lock_guard<std::mutex> lock(mutex);
    --workers;
+   if ( workers == 0 && iterators.empty() )
+   {
+      const auto it = rows.insert(Row<Integer>{}).first;
+      iterators.push_back(it);
+      condition.notify_all();
+   }
    #ifdef PRINT_DONE_COUNTER
    #if HAS_FEATURE_THREAD_LOCAL == 0
    auto index = indices[std::this_thread::get_id()];
@@ -83,20 +89,19 @@ void panda::List<Integer, TagType>::put(const Row<Integer>& row) const
 template <typename Integer, typename TagType>
 Row<Integer> panda::List<Integer, TagType>::get() const
 {
-   if ( empty() ) // abort
+   std::unique_lock<std::mutex> lock(mutex);
+   if ( workers == 0 && iterators.empty() ) // abort
    {
       const auto it = rows.insert(Row<Integer>{}).first;
-      std::unique_lock<std::mutex> lock(mutex);
       iterators.push_back(it);
       condition.notify_all();
    }
-   std::unique_lock<std::mutex> lock(mutex);
    condition.wait(lock, [&](){ return !iterators.empty(); });
    ++workers;
    const auto row = *iterators.front();
    if ( !row.empty() )
    {
-      iterators.erase(iterators.begin());
+      iterators.pop_front();
    }
    #ifdef PRINT_DONE_COUNTER
    if ( !row.empty() )
@@ -109,7 +114,8 @@ Row<Integer> panda::List<Integer, TagType>::get() const
       #endif
       std::stringstream stream;
       stream << "Processing #" << counter << " of at least " << rows.size();
-      stream << " class" << ((rows.size() == 1) ? "" : "es") << '\n';
+      stream << " class" << ((rows.size() == 1) ? "" : "es")
+             << " (" << iterators.size() << " pending)\n";
       std::cerr << stream.str();
    }
    #endif
